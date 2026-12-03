@@ -207,25 +207,9 @@ def ic(name, color="#ffffff", size=20):
 
 
 def render_icon(size=64):
-    img = QImage(size, size, QImage.Format.Format_ARGB32)
-    img.fill(Qt.GlobalColor.transparent)
-    p = QPainter(img)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setPen(Qt.PenStyle.NoPen)
-    g = QLinearGradient(0, 0, size, size)
-    g.setColorAt(0, QColor("#1e293b"))
-    g.setColorAt(1, QColor(NAVY))
-    p.setBrush(QBrush(g))
-    p.drawRoundedRect(0, 0, size, size, size * 0.24, size * 0.24)
-    p.setBrush(QColor("#f2b8c4"))
-    p.drawRoundedRect(QRectF(size * .16, size * .17, size * .68, size * .17), size * .04, size * .04)
-    p.setBrush(QColor("#ffffff"))
-    for i in range(3):
-        p.drawRoundedRect(QRectF(size * .16, size * (.42 + i * .16), size * .68, size * .1), size * .03, size * .03)
-    p.setBrush(QColor(ACCENT))
-    p.drawEllipse(QPointF(size * .78, size * .78), size * .13, size * .13)
-    p.end()
-    return QPixmap.fromImage(img)
+    """L'icona del programma (QPixmap)."""
+    from tklistino.icona_app import immagine
+    return QPixmap.fromImage(immagine(size))
 
 
 def shadow(widget, blur=30, dy=6, alpha=45):
