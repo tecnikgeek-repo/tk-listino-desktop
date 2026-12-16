@@ -89,7 +89,9 @@ QPushButton#toggle:hover {{ border-color:{GRAY_400}; color:{NAVY}; }}
 QPushButton#toggle:checked {{ background:{NAVY}; border-color:{NAVY}; color:#fff; }}
 QLineEdit, QSpinBox {{ background:{GRAY_50}; border:1px solid {GRAY_200}; border-radius:10px; padding:0 12px; min-height:38px; selection-background-color:{ACCENT}; }}
 QLineEdit:focus, QSpinBox:focus {{ background:#fff; border:1px solid {ACCENT}; }}
-QSpinBox {{ padding-right:4px; }}
+QSpinBox {{ padding:0; }}
+QSpinBox::up-button, QSpinBox::down-button {{ width:0; border:0; }}
+QSpinBox QLineEdit {{ background:transparent; border:0; padding:0; min-height:0; }}
 QComboBox#fontcombo {{ background:#fff; border:1px solid {GRAY_200}; border-radius:10px; padding:0 10px; min-height:32px; }}
 QComboBox#fontcombo:hover {{ border:1px solid {GRAY_300}; }}
 QComboBox#fontcombo::drop-down {{ border:0; width:22px; }}
