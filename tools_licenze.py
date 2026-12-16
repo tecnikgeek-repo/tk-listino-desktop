@@ -3,7 +3,7 @@ DAVVERO nel pacchetto (copiati da licenze/ e dai *.dist-info dei pacchetti) e CO
 
 Uso (lo chiamano installer/build.ps1, mac/build_mac.sh e linux/build_linux.sh):
     python tools_licenze.py <cartella di uscita> <site-packages> [--mac | --linux]
-Con --linux aggiunge Tesseract e le sue librerie (build/tesseract/licenze) e libxcb-cursor (build/xcb-cursor).
+Con --linux aggiunge Tesseract e le sue librerie (build/tesseract/licenze) e le librerie X11 (build/x11).
 """
 import glob
 import os
@@ -136,9 +136,9 @@ def main():
         tess = os.path.join(ROOT, "build", "tesseract", "licenze", "Tesseract-OCR-e-librerie.txt")
         if os.path.isfile(tess):
             shutil.copyfile(tess, os.path.join(uscita, "Tesseract-OCR-e-librerie.txt"))
-        xcb = os.path.join(ROOT, "build", "xcb-cursor", "copyright")
-        if os.path.isfile(xcb):
-            shutil.copyfile(xcb, os.path.join(uscita, "libxcb-cursor-LICENSE.txt"))
+        x11 = os.path.join(ROOT, "build", "x11", "licenze")
+        if os.path.isdir(x11):
+            shutil.copytree(x11, uscita, dirs_exist_ok=True)
         righe += [
             f"PyInstaller {v_pyi} (avvio del programma nel file AppImage)",
             "  Licenza: GPL-2.0 con eccezione per il bootloader (GPL-2.0.txt, pyinstaller-*.txt)",
@@ -151,9 +151,9 @@ def main():
             "  giflib, OpenJPEG, libgomp e le altre) sono presi dai pacchetti di Ubuntu senza modifiche: elenco dei",
             "  file, versioni e file copyright originali di ogni pacchetto in Tesseract-OCR-e-librerie.txt.",
             "",
-            "libxcb-cursor (serve a Qt sotto X11)",
-            "  Licenza: MIT/X11 (libxcb-cursor-LICENSE.txt)",
-            "  Sorgente: https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor",
+            "Librerie di Qt per X11: libxcb-cursor, -icccm, -image, -keysyms, -render-util, -shape, -util, -xkb, libxkbcommon",
+            "  Licenza: MIT/X11 (libx*-copyright.txt)",
+            "  Sorgente: https://xcb.freedesktop.org/ e https://xkbcommon.org/",
             "",
             "Runtime AppImage (avvio del file AppImage)",
             "  Licenza: MIT (MIT.txt). Sorgente: https://github.com/AppImage/type2-runtime",

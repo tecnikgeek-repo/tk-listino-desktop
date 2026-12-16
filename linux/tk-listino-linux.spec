@@ -1,16 +1,15 @@
 # -*- mode: python -*-
 # PyInstaller: crea la cartella «dist/tk-listino» per Linux, poi build_linux.sh la mette nell'AppImage (insieme alla
 # cartella di Tesseract preparata da linux/prepara_tesseract.sh). Uso: pyinstaller --noconfirm --clean linux/tk-listino-linux.spec
+import glob
 import os
 
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 
-extra_bin = []
-xcb_lib = os.path.join(ROOT, "build", "xcb-cursor", "libxcb-cursor.so.0")
-if os.path.isfile(xcb_lib):
-    extra_bin.append((xcb_lib, "."))  # libxcb-cursor per chi usa X11 (build_linux.sh)
+# librerie di Qt per X11 (MIT/X11), messe nel pacchetto da librerie_x11.sh
+extra_bin = [(f, ".") for f in sorted(glob.glob(os.path.join(ROOT, "build", "x11", "lib", "*")))]
 
 a = Analysis(
     [os.path.join(ROOT, "run.py")],

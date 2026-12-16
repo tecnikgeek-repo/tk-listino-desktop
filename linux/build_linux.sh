@@ -48,11 +48,7 @@ app = QApplication([])
 from tklistino.app import render_icon
 assert render_icon(512).save('build/tk-listino-512.png')"
 
-echo "== libxcb-cursor (serve a Qt sotto X11; su Wayland no): presa dal pacchetto Ubuntu, non installata"
-rm -rf build/xcb-cursor && mkdir -p build/xcb-cursor
-(cd build/xcb-cursor && apt-get download libxcb-cursor0 >/dev/null && dpkg-deb -x libxcb-cursor0_*.deb x \
-    && cp x/usr/lib/*/libxcb-cursor.so.0.* libxcb-cursor.so.0 && cp x/usr/share/doc/libxcb-cursor0/copyright .) \
-    || echo "   libxcb-cursor non disponibile: il pacchetto funzionerà solo su Wayland o con la libreria di sistema"
+bash linux/librerie_x11.sh
 
 echo "== licenze"
 python tools_licenze.py "$ROOT/licenze-pacchetto" "$(python -c 'import sysconfig;print(sysconfig.get_paths()["purelib"])')" --linux
@@ -130,6 +126,8 @@ rm -f "$OCR_OUT"
 timeout 90 "$OUT" --ocr-test "$ROOT/tests/ocr-it.png" "$OCR_OUT" || true
 python tests/verifica_ocr.py "$OCR_OUT" || { echo "TEST OCR FALLITO"; exit 1; }
 rm -rf "$TESTDATI"
+
+bash linux/prova_x11.sh "$OUT" --selftest FOTO
 
 if [ "${SKIP_UPDATE_TEST:-0}" != "1" ]; then
     echo "== test aggiornamento automatico"
