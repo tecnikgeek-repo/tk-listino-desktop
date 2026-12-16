@@ -16,10 +16,11 @@ from PySide6.QtWidgets import (
     QApplication, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect, QGridLayout, QHBoxLayout,
     QHeaderView,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
-    QSizePolicy, QSpinBox, QSplitter, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QSizePolicy, QSplitter, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from tklistino import APP_TITLE, URL_SORGENTE, VERSION, model, pro, updater
+from tklistino.numero import CasellaNumero
 from tklistino.tk_licenza_qt import dentro_lo_schermo, testata_compatta
 from tklistino.util import (
     APP_ROOT, IS_LINUX, IS_WIN, Settings, create_desktop_shortcut, data_dir, ensure_folder_shortcut, human_size, is_installed,
@@ -87,11 +88,9 @@ QLabel#sizelab {{ color:{NAVY}; font-weight:800; background:transparent; }}
 QPushButton#toggle {{ background:#fff; border:1px solid {GRAY_200}; border-radius:10px; min-height:0; padding:0; color:{GRAY_500}; font-size:14px; }}
 QPushButton#toggle:hover {{ border-color:{GRAY_400}; color:{NAVY}; }}
 QPushButton#toggle:checked {{ background:{NAVY}; border-color:{NAVY}; color:#fff; }}
-QLineEdit, QSpinBox {{ background:{GRAY_50}; border:1px solid {GRAY_200}; border-radius:10px; padding:0 12px; min-height:38px; selection-background-color:{ACCENT}; }}
-QLineEdit:focus, QSpinBox:focus {{ background:#fff; border:1px solid {ACCENT}; }}
-QSpinBox {{ padding:0; }}
-QSpinBox::up-button, QSpinBox::down-button {{ width:0; border:0; }}
-QSpinBox QLineEdit {{ background:transparent; border:0; padding:0; min-height:0; }}
+QLineEdit {{ background:{GRAY_50}; border:1px solid {GRAY_200}; border-radius:10px; padding:0 12px; min-height:38px; selection-background-color:{ACCENT}; }}
+QLineEdit:focus {{ background:#fff; border:1px solid {ACCENT}; }}
+QLineEdit#numero {{ padding:0; }}
 QComboBox#fontcombo {{ background:#fff; border:1px solid {GRAY_200}; border-radius:10px; padding:0 10px; min-height:32px; }}
 QComboBox#fontcombo:hover {{ border:1px solid {GRAY_300}; }}
 QComboBox#fontcombo::drop-down {{ border:0; width:22px; }}
@@ -1222,9 +1221,8 @@ class MainWindow(QMainWindow):
         ccol = QVBoxLayout()
         ccol.setSpacing(4)
         ccol.addWidget(field("Colonne"))
-        self.cols_spin = QSpinBox()
-        self.cols_spin.setRange(2, 7)
-        self.cols_spin.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.cols_spin = CasellaNumero(2, 7)
+        self.cols_spin.setObjectName("numero")
         self.cols_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.cols_spin.setFixedWidth(46)
         self.cols_spin.valueChanged.connect(self.on_cols)

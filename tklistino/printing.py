@@ -9,9 +9,10 @@ from PySide6.QtCore import QMarginsF, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPageLayout, QPageSize, QPainter
 from PySide6.QtPrintSupport import QPrinter, QPrinterInfo
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSpinBox, QVBoxLayout, QWidget,
+    QComboBox, QDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
 
+from tklistino.numero import CasellaNumero
 from tklistino.tk_licenza_qt import dentro_lo_schermo
 from tklistino import APP_TITLE
 from tklistino.app import tk_warn
@@ -108,9 +109,7 @@ class PrintDialog(QDialog):
 
         side.addSpacing(8)
         side.addWidget(self._title("COPIE"))
-        self.copies = QSpinBox()
-        self.copies.setRange(1, 999)
-        self.copies.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.copies = CasellaNumero(1, 999)
         side.addWidget(self.copies)
 
         side.addSpacing(8)
