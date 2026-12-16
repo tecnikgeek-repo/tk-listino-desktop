@@ -44,12 +44,12 @@ GRAY_400 = "#94a3b8"
 GRAY_500 = "#64748b"
 
 STYLE = f"""
-QMainWindow {{ background:#e9edf4; }}
-QDialog {{ background:#eef2f7; }}
+QMainWindow {{ background:#f4f5f7; }}
+QDialog {{ background:#f4f5f7; }}
 QWidget {{ font-size:13px; color:{NAVY}; }}
 QWidget#canvas {{ background:transparent; }}
 QScrollArea {{ background:transparent; border:0; }}
-QFrame#header {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 {NAVY},stop:1 #1b2a4a); border-radius:16px; }}
+QFrame#header {{ background:{NAVY}; border-radius:16px; }}
 QFrame#card {{ background:#ffffff; border-radius:16px; }}
 QFrame#desk {{ background:#ffffff; border-radius:16px; }}
 QFrame#pill {{ background:rgba(255,255,255,.10); border-radius:12px; }}
@@ -66,8 +66,8 @@ QPushButton:hover {{ background:{GRAY_100}; border-color:{GRAY_400}; }}
 QPushButton:disabled {{ color:{GRAY_300}; background:{GRAY_50}; }}
 QPushButton#ghost {{ background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:#fff; }}
 QPushButton#ghost:hover {{ background:rgba(255,255,255,.18); }}
-QPushButton#accent {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f43f5e,stop:1 {ACCENT_D}); border:0; color:#fff; font-weight:800; padding:0 18px; }}
-QPushButton#accent:hover {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fb7185,stop:1 {ACCENT}); }}
+QPushButton#accent {{ background:{ACCENT}; border:0; color:#fff; font-weight:800; padding:0 18px; }}
+QPushButton#accent:hover {{ background:{ACCENT_D}; }}
 QPushButton#light {{ background:#fff; border:0; color:{NAVY}; font-weight:800; padding:0 18px; }}
 QPushButton#light:hover {{ background:{ACCENT_L}; }}
 QPushButton#mini {{ min-width:36px; max-width:36px; padding:0; }}
@@ -96,7 +96,8 @@ QComboBox#fontcombo::drop-down {{ border:0; width:22px; }}
 QComboBox#fontcombo QAbstractItemView {{ background:#fff; border:1px solid {GRAY_200}; selection-background-color:{ACCENT_L}; selection-color:{NAVY}; outline:0; }}
 QTableWidget {{ background:#fff; border:1px solid {GRAY_200}; border-radius:12px; gridline-color:{GRAY_200}; selection-background-color:{ACCENT_L}; selection-color:{NAVY}; outline:0; }}
 QTableWidget::item {{ padding:4px 8px; }}
-QHeaderView::section {{ background:{GRAY_50}; border:0; border-bottom:1px solid {GRAY_200}; border-right:1px solid {GRAY_200}; padding:6px; color:{GRAY_500}; font-size:11px; font-weight:700; }}
+QHeaderView, QTableCornerButton::section {{ background:#fff; border:0; }}
+QHeaderView::section {{ background:#fff; border:0; border-bottom:1px solid {GRAY_200}; border-right:1px solid {GRAY_200}; padding:6px 8px; color:{GRAY_500}; font-size:11px; font-weight:700; }}
 QScrollBar:vertical {{ background:transparent; width:12px; margin:2px; }}
 QScrollBar::handle:vertical {{ background:{GRAY_300}; border-radius:5px; min-height:30px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height:0; width:0; }}
@@ -107,7 +108,7 @@ QToolTip {{ background:{NAVY}; color:#fff; border:0; padding:5px 8px; }}
 QDialog#about {{ background:transparent; }}
 QFrame#tkcard {{ background:{NAVY}; border-radius:20px; border:1px solid {NAVY_3}; }}
 QDialog#about QProgressBar {{ background:{NAVY_2}; border:0; border-radius:5px; }}
-QDialog#about QProgressBar::chunk {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #f43f5e,stop:1 #fb7185); border-radius:5px; }}
+QDialog#about QProgressBar::chunk {{ background:{ACCENT}; border-radius:5px; }}
 QDialog#about QLabel {{ color:#fff; }}
 QDialog#about QFrame#acard {{ background:{NAVY_2}; border-radius:14px; }}
 QDialog#about QLabel#atitle {{ color:{ACCENT}; font-size:11px; font-weight:800; letter-spacing:1.5px; }}
@@ -281,7 +282,7 @@ class Card(QFrame):
     def __init__(self, icon_name, title, right=None):
         super().__init__()
         self.setObjectName("card")
-        shadow(self, 26, 5, 38)
+        shadow(self, 18, 2, 16)
         self.lay = QVBoxLayout(self)
         self.lay.setContentsMargins(20, 16, 20, 18)
         self.lay.setSpacing(10)
@@ -599,7 +600,7 @@ class PaperView(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        p.fillRect(self.rect(), QColor("#dfe5ee"))
+        p.fillRect(self.rect(), QColor("#e8ebf0"))
         if self.doc is None:
             return
         s = self.scale_factor()
@@ -640,8 +641,8 @@ class PaperScroll(QScrollArea):
         self.setWidget(paper)
         self.setWidgetResizable(False)
         self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setStyleSheet("background:#dfe5ee; border-radius:16px;")
-        self.viewport().setStyleSheet("background:#dfe5ee;")
+        self.setStyleSheet("background:#e8ebf0; border-radius:16px;")
+        self.viewport().setStyleSheet("background:#e8ebf0;")
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
     def resizeEvent(self, e):
@@ -1044,7 +1045,7 @@ class MainWindow(QMainWindow):
         root.setSpacing(14)
 
         header = QFrame(objectName="header")
-        shadow(header, 30, 8, 70)
+        shadow(header, 18, 2, 22)
         hl = QHBoxLayout(header)
         hl.setContentsMargins(18, 12, 18, 12)
         hl.setSpacing(8)
@@ -1290,6 +1291,8 @@ class MainWindow(QMainWindow):
         rb.addWidget(text_btn("trash", "Elimina riga", self.row_del, ACCENT, "danger"))
         c3.lay.addLayout(rb)
         lay.addWidget(c3, 1)
+        # la colonna non si stringe sotto il suo contenuto: niente schede tagliate né barra di scorrimento di lato
+        self._colonna = (scroll, body)
         split.addWidget(scroll)
 
         # ---- anteprima: foglio A4
@@ -1307,7 +1310,7 @@ class MainWindow(QMainWindow):
         rl.addLayout(tb)
         self.paper = PaperView()
         self.paper_scroll = PaperScroll(self.paper)
-        shadow(self.paper_scroll, 26, 5, 38)
+        shadow(self.paper_scroll, 18, 2, 16)
         rl.addWidget(self.paper_scroll, 1)
         split.addWidget(right_col)
         split.setStretchFactor(0, 5)
@@ -1315,6 +1318,12 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
         from tklistino.tk_licenza_qt import stile_caselle_globale
         self.setStyleSheet(STYLE + stile_caselle_globale())   # caselle ben visibili, uguali in tutti i software TK
+        scroll, body = self._colonna
+        for w in (scroll, body, *body.findChildren(QWidget)):
+            w.ensurePolished()
+        body.layout().activate()
+        schermo = QApplication.primaryScreen().availableGeometry().width()   # sugli schermi piccoli resta com'era
+        scroll.setMinimumWidth(max(560, min(body.minimumSizeHint().width() + 14, schermo - 400)))
 
     def btn_text_on(self):
         return str(self.settings.value("btn_text", False)).lower() in ("true", "1")
