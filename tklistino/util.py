@@ -382,10 +382,11 @@ def install_linux_integration():
     Ritorna il percorso del .desktop o "" (non gira dal pacchetto)."""
     if not tk_linux.appimage_path():
         return ""
+    from tklistino.lingua import T
     icon = os.path.join(getattr(sys, "_MEIPASS", APP_ROOT), "assets", "tk-listino-512.png")
     tk_linux.registra_tipo_file("tk-listino", MIME_XML, LINUX_MIME, icon)
-    desktop = tk_linux.installa_menu(LINUX_DESKTOP_ID, "tk-listino", "Listini con foto, sezioni e prezzi, in PDF o "
-                                     "stampati (TecnikGeek)", "Office;", icon, nome_generico="Listini prezzi",
+    desktop = tk_linux.installa_menu(LINUX_DESKTOP_ID, "tk-listino", T("Listini con foto, sezioni e prezzi, in PDF o "
+                                                                            "stampati (TecnikGeek)"), "Office;", icon, nome_generico=T("Listini prezzi"),
                                      parole="listino;prezzi;catalogo;pdf;stampa;", mime=LINUX_MIME)
     if desktop:
         tk_linux.rendi_predefinito(LINUX_DESKTOP_ID, LINUX_MIME)

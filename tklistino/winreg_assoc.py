@@ -3,6 +3,8 @@ doppio clic apre tk-listino, i file hanno la sua icona e «Apri con» lo mostra 
 import os
 import sys
 
+from tklistino.lingua import T
+
 PROG_ID = "TKLISTINO.Listino"
 APP_NAME = "tk-listino"
 EXT = ".listino"
@@ -63,8 +65,8 @@ def register():
 
     command, icon = launch_command()
     base = rf"Software\Classes\{PROG_ID}"
-    _set(winreg, base, "", "Listino tk-listino")
-    _set(winreg, base, "FriendlyTypeName", "Listino tk-listino")
+    _set(winreg, base, "", T("Listino tk-listino"))
+    _set(winreg, base, "FriendlyTypeName", T("Listino tk-listino"))
     _set(winreg, rf"{base}\DefaultIcon", "", icon)
     _set(winreg, rf"{base}\shell\open", "FriendlyAppName", APP_NAME)
     _set(winreg, rf"{base}\shell\open\command", "", command)

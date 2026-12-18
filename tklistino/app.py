@@ -394,7 +394,7 @@ class ColorDot(QPushButton):
         self.value = "#ffffff"
         self.setFixedSize(size, size)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Clicca per cambiare colore")
+        self.setToolTip(T("Clicca per cambiare colore"))
         self.clicked.connect(self._dialog)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
         shadow(self, 10, 1, 70)
@@ -442,7 +442,7 @@ class TextStyleRow(QFrame):
         name = QLabel(label)
         name.setObjectName("stylename")
         lay.addWidget(name, 1)
-        self.dot = ColorDot(f"Colore: {label.lower()}", 28)
+        self.dot = ColorDot(T("Colore: {0}", label.lower()), 28)
         self.dot.changed.connect(lambda c: self.changed.emit(self.key, {"color": c}))
         lay.addWidget(self.dot)
         lay.addSpacing(4)
@@ -451,9 +451,9 @@ class TextStyleRow(QFrame):
         self.family.setObjectName("fontcombo")
         self.family.setFixedWidth(150)
         self.family.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.family.setToolTip("Carattere del testo")
+        self.family.setToolTip(T("Carattere del testo"))
         for fam in model.FONT_FAMILIES:
-            self.family.addItem(fam or "Predefinito", fam)
+            self.family.addItem(fam or T("Predefinito"), fam)
             f = QFont(fam or "Cambria", 11)
             self.family.setItemData(self.family.count() - 1, f, Qt.ItemDataRole.FontRole)
         self.family.currentIndexChanged.connect(self._famiglia)
@@ -462,21 +462,21 @@ class TextStyleRow(QFrame):
         sb = QHBoxLayout(size_box)
         sb.setContentsMargins(2, 2, 2, 2)
         sb.setSpacing(0)
-        minus = tool_btn("minus", "Più piccolo", lambda: self._size(-1), NAVY, "sizebtn")
-        plus = tool_btn("plus", "Più grande", lambda: self._size(1), NAVY, "sizebtn")
+        minus = tool_btn("minus", T("Più piccolo"), lambda: self._size(-1), NAVY, "sizebtn")
+        plus = tool_btn("plus", T("Più grande"), lambda: self._size(1), NAVY, "sizebtn")
         self.size_lab = QLabel("11")
         self.size_lab.setObjectName("sizelab")
         self.size_lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.size_lab.setFixedWidth(28)
-        self.size_lab.setToolTip("Grandezza del testo (punti)")
+        self.size_lab.setToolTip(T("Grandezza del testo (punti)"))
         sb.addWidget(minus)
         sb.addWidget(self.size_lab)
         sb.addWidget(plus)
         lay.addWidget(size_box)
         self.bold = QPushButton(T("G"))
-        self.bold.setToolTip("Grassetto")
+        self.bold.setToolTip(T("Grassetto"))
         self.italic = QPushButton(T("C"))
-        self.italic.setToolTip("Corsivo")
+        self.italic.setToolTip(T("Corsivo"))
         for b, k in ((self.bold, "bold"), (self.italic, "italic")):
             b.setObjectName("toggle")
             b.setCheckable(True)
@@ -543,11 +543,11 @@ class LogoBox(QLabel):
         self.setFixedSize(150, 100)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Clicca per scegliere o cambiare la foto, oppure trascinala qui sopra la finestra")
+        self.setToolTip(T("Clicca per scegliere o cambiare la foto, oppure trascinala qui sopra la finestra"))
         # la X sulla foto la toglie
         self.x_btn = XButton(self)
         self.x_btn.move(self.width() - 30, 6)
-        self.x_btn.setToolTip("Togli la foto")
+        self.x_btn.setToolTip(T("Togli la foto"))
         self.x_btn.clicked.connect(self.removed.emit)
         self.x_btn.hide()
 
@@ -632,7 +632,7 @@ class PaperView(QWidget):
             f.setPointSize(8)
             p.setFont(f)
             p.drawText(QRectF(x, y + self.PAGE_H * s + 3, self.PAGE_W * s, 16), Qt.AlignmentFlag.AlignCenter,
-                       f"Pagina {i + 1} di {pages}")
+                       T("Pagina {0} di {1}", i + 1, pages))
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -822,7 +822,7 @@ def tk_input(parent, title, label, text="", ok="OK"):
     dlg.body.addWidget(edit)
     row = QHBoxLayout()
     row.addStretch(1)
-    cancel = QPushButton("Annulla")
+    cancel = QPushButton(T("Annulla"))
     cancel.setObjectName("ghost")
     cancel.clicked.connect(dlg.reject)
     go = QPushButton(ok)
@@ -889,7 +889,7 @@ class TkProgress(TkDialog):
         if cancelable:
             row = QHBoxLayout()
             row.addStretch(1)
-            b = QPushButton("Annulla")
+            b = QPushButton(T("Annulla"))
             b.setObjectName("ghost")
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda: (self.canceled.emit(), self.close()))
@@ -917,16 +917,16 @@ class UpdateDialog(TkDialog):
     def __init__(self, parent, manifest):
         super().__init__(parent, 460)
         self.choice = "later"
-        self.head(render_icon(56), f"È disponibile {APP_TITLE} {manifest['version']}",
-                  f"Stai usando la versione {VERSION}" +
-                  (f" · pubblicata il {manifest['date']}" if manifest.get("date") else ""))
+        self.head(render_icon(56), T("È disponibile {0} {1}", APP_TITLE, manifest['version']),
+                  T("Stai usando la versione {0}", VERSION) +
+                  (T(" · pubblicata il {0}", manifest['date']) if manifest.get("date") else ""))
         notes = manifest.get("notes") or []
         if notes:
             card = QFrame(objectName="acard")
             cl = QVBoxLayout(card)
             cl.setContentsMargins(16, 12, 16, 12)
             cl.setSpacing(4)
-            cl.addWidget(QLabel("NOVITÀ", objectName="atitle"))
+            cl.addWidget(QLabel(T("NOVITÀ"), objectName="atitle"))
             for n in notes:
                 lab = QLabel("•  " + str(n))
                 lab.setWordWrap(True)
@@ -935,14 +935,14 @@ class UpdateDialog(TkDialog):
             self.body.addWidget(card)
         row = QHBoxLayout()
         row.setSpacing(8)
-        for label, style, value in (("Salta questa versione", "ghost", "skip"), ("Più tardi", "ghost", "later")):
+        for label, style, value in ((T("Salta questa versione"), "ghost", "skip"), (T("Più tardi"), "ghost", "later")):
             b = QPushButton(label)
             b.setObjectName(style)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _=False, v=value: self._done(v))
             row.addWidget(b)
         row.addStretch(1)
-        go = text_btn("refresh", "Aggiorna ora", lambda: self._done("go"), "#fff", "accent")
+        go = text_btn("refresh", T("Aggiorna ora"), lambda: self._done("go"), "#fff", "accent")
         go.setDefault(True)
         row.addWidget(go)
         self.body.addLayout(row)
@@ -1005,7 +1005,7 @@ class MainWindow(QMainWindow):
         cartella dei listini."""
         if self.path:
             return self.path + ".recupero"
-        return os.path.join(data_dir(), "Listino senza nome.listino.recupero")
+        return os.path.join(data_dir(), T("Listino senza nome") + ".listino.recupero")
 
     def save_recovery(self):
         """Ogni 5 minuti, se ci sono modifiche non salvate: il listino non viene toccato, si scrive solo la copia."""
@@ -1047,14 +1047,14 @@ class MainWindow(QMainWindow):
                 self.settings.setValue("recovery", None)
             return False
         orig = info.get("orig") or ""
-        name = os.path.splitext(os.path.basename(orig))[0] if orig else "Listino senza nome"
+        name = os.path.splitext(os.path.basename(orig))[0] if orig else T("Listino senza nome")
         quando = time.localtime(float(info.get("time") or 0))
         when = T("{0} alle {1}", lingua.data(quando), time.strftime("%H:%M", quando))
-        i = tk_choice(self, "Recupero del listino",
-                      f"L'ultima volta {APP_TITLE} si è chiuso senza salvare le modifiche a «{name}».\n\n"
-                      f"Ho una copia di recupero del {when}: vuoi riprenderla? Il file del listino non è stato "
-                      "toccato: la copia diventa definitiva solo quando salvi.",
-                      [("Riprendi le modifiche", "accent"), ("Scarta la copia", "ghost")])
+        i = tk_choice(self, T("Recupero del listino"),
+                      T("L'ultima volta {0} si è chiuso senza salvare le modifiche a «{1}».\n\nHo una copia di "
+                        "recupero del {2}: vuoi riprenderla? Il file del listino non è stato toccato: la "
+                        "copia diventa definitiva solo quando salvi.", APP_TITLE, name, when),
+                      [(T("Riprendi le modifiche"), "accent"), (T("Scarta la copia"), "ghost")])
         if i != 0:
             self.drop_recovery()
             return False
@@ -1087,7 +1087,7 @@ class MainWindow(QMainWindow):
         col = QVBoxLayout()
         col.setSpacing(0)
         col.addWidget(QLabel(APP_TITLE, objectName="brand"))
-        col.addWidget(QLabel(f"Versione {VERSION}", objectName="ver"))
+        col.addWidget(QLabel(T("Versione {0}", VERSION), objectName="ver"))
         hl.addLayout(col)
         hl.addSpacing(16)
         self.doc_label = QPushButton("")
@@ -1096,28 +1096,28 @@ class MainWindow(QMainWindow):
         self.doc_label.setIconSize(QSize(16, 16))
         self.doc_label.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.doc_label.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.doc_label.setToolTip("Clicca per rinominare il listino")
+        self.doc_label.setToolTip(T("Clicca per rinominare il listino"))
         self.doc_label.clicked.connect(self.act_rename)
         hl.addWidget(self.doc_label)
         hl.addStretch(1)
-        self.update_btn = text_btn("refresh", "Aggiorna", self.show_update_dialog, "#fff", "accent")
+        self.update_btn = text_btn("refresh", T("Aggiorna"), self.show_update_dialog, "#fff", "accent")
         self.update_btn.hide()
         hl.addWidget(self.update_btn)
         # icona sola o icona + nome: si sceglie in Impostazioni («Pulsanti con testo»)
         self.head_btns = []
-        for icon_name, label, fn, tip in (("new", "Nuovo", self.act_new, "Nuovo listino (Ctrl+N)"),
-                                          ("open", "Apri", self.act_open, "Apri un listino (Ctrl+O)"),
-                                          ("import", "Importa", self.act_import, "Importa da foto o PDF (Ctrl+I)"),
-                                          ("save", "Salva", self.act_save, "Salva (Ctrl+S)"),
-                                          ("saveas", "Salva come", self.act_save_as, "Salva con nome (Ctrl+Maiusc+S)")):
+        for icon_name, label, fn, tip in (("new", T("Nuovo"), self.act_new, T("Nuovo listino (Ctrl+N)")),
+                                          ("open", T("Apri"), self.act_open, T("Apri un listino (Ctrl+O)")),
+                                          ("import", T("Importa"), self.act_import, T("Importa da foto o PDF (Ctrl+I)")),
+                                          ("save", T("Salva"), self.act_save, T("Salva (Ctrl+S)")),
+                                          ("saveas", T("Salva come"), self.act_save_as, T("Salva con nome (Ctrl+Maiusc+S)"))):
             btn = text_btn(icon_name, "", fn, tip=tip)
             hl.addWidget(btn)
             self.head_btns.append((btn, label))
         self.apply_btn_text()
         hl.addSpacing(10)
-        self.pdf_btn = text_btn("pdf", "Scarica PDF", self.act_pdf, "#fff", "accent", "Crea il PDF del listino")
+        self.pdf_btn = text_btn("pdf", T("Scarica PDF"), self.act_pdf, "#fff", "accent", T("Crea il PDF del listino"))
         hl.addWidget(self.pdf_btn)
-        self.stampa_btn = text_btn("print", "Stampa", self.act_print, NAVY, "light", "Stampa il listino (Ctrl+P)")
+        self.stampa_btn = text_btn("print", T("Stampa"), self.act_print, NAVY, "light", T("Stampa il listino (Ctrl+P)"))
         hl.addWidget(self.stampa_btn)
         hl.addWidget(text_btn("gear", "", self.act_about, tip=T("Impostazioni: lingua e informazioni") if da_store()
                               else T("Impostazioni: lingua, aggiornamenti, icona sul Desktop, informazioni")))
@@ -1139,40 +1139,40 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(2, 2, 10, 24)
         lay.setSpacing(16)
 
-        c1 = Card("sheet", "Foglio")
-        c1.lay.addWidget(field("Titolo in cima al foglio (facoltativo)"))
+        c1 = Card("sheet", T("Foglio"))
+        c1.lay.addWidget(field(T("Titolo in cima al foglio (facoltativo)")))
         self.title_edit = QLineEdit()
-        self.title_edit.setPlaceholderText("Es. Listino caldaie e climatizzatori")
+        self.title_edit.setPlaceholderText(T("Es. Listino caldaie e climatizzatori"))
         self.title_edit.textChanged.connect(self.on_title)
         trow = QHBoxLayout()
         trow.setSpacing(8)
         trow.addWidget(self.title_edit, 1)
-        self.title_bg = QPushButton("Sfondo")
+        self.title_bg = QPushButton(T("Sfondo"))
         self.title_bg.setObjectName("toggle")
         self.title_bg.setCheckable(True)
         self.title_bg.setFixedSize(76, 34)
         self.title_bg.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.title_bg.setToolTip("Acceso: il titolo sta su una fascia del colore del foglio")
+        self.title_bg.setToolTip(T("Acceso: il titolo sta su una fascia del colore del foglio"))
         self.title_bg.clicked.connect(self.on_title_bg)
         trow.addWidget(self.title_bg)
         c1.lay.addLayout(trow)
         acc = QHBoxLayout()
         acc.setSpacing(12)
-        self.accent_color = ColorDot("Colore del foglio", 34)
+        self.accent_color = ColorDot(T("Colore del foglio"), 34)
         self.accent_color.changed.connect(self.set_color)
         acc.addWidget(self.accent_color)
-        acc_lab = QLabel("<b>Colore del foglio</b><br><span style='color:#64748b; font-size:11px'>"
-                         "riquadro del marchio e fasce delle sezioni</span>")
+        acc_lab = QLabel("<b>" + T("Colore del foglio") + "</b><br><span style='color:#64748b; font-size:11px'>"
+                         + T("riquadro del marchio e fasce delle sezioni") + "</span>")
         acc.addWidget(acc_lab, 1)
         c1.lay.addLayout(acc)
         # ogni testo si regola nella sua scheda: titolo qui, marchio nel marchio, intestazioni e prezzi nelle sezioni
-        self.style_rows = {"title": TextStyleRow("title", "Titolo del foglio")}
+        self.style_rows = {"title": TextStyleRow("title", T("Titolo del foglio"))}
         self.style_rows["title"].changed.connect(self.on_text_style)
         c1.lay.addWidget(self.style_rows["title"])
         lay.addWidget(c1)
 
-        c2 = Card("tag", "Marchio / foto")
-        self.block_chips = Chips("Aggiungi un marchio")
+        c2 = Card("tag", T("Marchio / foto"))
+        self.block_chips = Chips(T("Aggiungi un marchio"))
         self.block_chips.picked.connect(self.on_block)
         self.block_chips.add.connect(self.block_add)
         c2.lay.addWidget(self.block_chips)
@@ -1183,49 +1183,49 @@ class MainWindow(QMainWindow):
         mid.addWidget(self.logo_box)
         right = QVBoxLayout()
         right.setSpacing(6)
-        right.addWidget(field("Nome del marchio"))
+        right.addWidget(field(T("Nome del marchio")))
         self.block_name = QLineEdit()
-        self.block_name.setPlaceholderText("Es. ARISTON (se non c'è la foto, appare questo)")
+        self.block_name.setPlaceholderText(T("Es. ARISTON (se non c'è la foto, appare questo)"))
         self.block_name.textChanged.connect(self.on_block_name)
         right.addWidget(self.block_name)
         btns = QHBoxLayout()
         btns.setSpacing(6)
         self.logo_box.removed.connect(self.clear_logo)
         # colori del marchio: riquadro e fasce delle sue sezioni; testo = nome del marchio e titoli delle sezioni
-        self.block_color = ColorDot("Colore del marchio", 34)
-        self.block_color.setToolTip("Colore del riquadro del marchio e delle fasce delle sue sezioni")
+        self.block_color = ColorDot(T("Colore del marchio"), 34)
+        self.block_color.setToolTip(T("Colore del riquadro del marchio e delle fasce delle sue sezioni"))
         self.block_color.changed.connect(lambda c: self.set_block_color("color", c))
-        self.block_color_reset = tool_btn("refresh", "Torna al colore del foglio",
+        self.block_color_reset = tool_btn("refresh", T("Torna al colore del foglio"),
                                           lambda: self.set_block_color("color", ""), GRAY_500, "sizebtn")
-        self.block_text = ColorDot("Colore del testo del marchio", 34)
-        self.block_text.setToolTip("Colore del nome del marchio e dei titoli delle sue sezioni")
+        self.block_text = ColorDot(T("Colore del testo del marchio"), 34)
+        self.block_text.setToolTip(T("Colore del nome del marchio e dei titoli delle sue sezioni"))
         self.block_text.changed.connect(lambda c: self.set_block_color("text_color", c))
-        self.block_text_reset = tool_btn("refresh", "Torna al colore predefinito",
+        self.block_text_reset = tool_btn("refresh", T("Torna al colore predefinito"),
                                          lambda: self.set_block_color("text_color", ""), GRAY_500, "sizebtn")
-        for lab, dot, rst in (("Colore", self.block_color, self.block_color_reset),
-                              ("Testo", self.block_text, self.block_text_reset)):
+        for lab, dot, rst in ((T("Colore"), self.block_color, self.block_color_reset),
+                              (T("Testo"), self.block_text, self.block_text_reset)):
             btns.addWidget(field(lab))
             btns.addWidget(dot)
             btns.addWidget(rst)
             btns.addSpacing(8)
-        self.bg_toggle = QPushButton("Sfondo")
+        self.bg_toggle = QPushButton(T("Sfondo"))
         self.bg_toggle.setObjectName("toggle")
         self.bg_toggle.setCheckable(True)
         self.bg_toggle.setFixedSize(76, 34)
         self.bg_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.bg_toggle.setToolTip("Acceso: la foto sta sul colore del marchio. Spento: foto su fondo bianco")
+        self.bg_toggle.setToolTip(T("Acceso: la foto sta sul colore del marchio. Spento: foto su fondo bianco"))
         self.bg_toggle.clicked.connect(self.on_bg_toggle)
         btns.addWidget(self.bg_toggle)
         btns.addStretch(1)
-        btns.addWidget(tool_btn("up", "Sposta il marchio prima", lambda: self.block_move(-1)))
-        btns.addWidget(tool_btn("down", "Sposta il marchio dopo", lambda: self.block_move(1)))
-        btns.addWidget(tool_btn("trash", "Elimina il marchio e le sue sezioni", self.block_del, ACCENT, "mini"))
+        btns.addWidget(tool_btn("up", T("Sposta il marchio prima"), lambda: self.block_move(-1)))
+        btns.addWidget(tool_btn("down", T("Sposta il marchio dopo"), lambda: self.block_move(1)))
+        btns.addWidget(tool_btn("trash", T("Elimina il marchio e le sue sezioni"), self.block_del, ACCENT, "mini"))
         right.addLayout(btns)
         mid.addLayout(right, 1)
         c2.lay.addLayout(mid)
         # testi del marchio: colore (uno solo, anche per i titoli delle sezioni), grandezza, grassetto, corsivo
         self.block_rows = {}
-        for key, label in (("name", "Nome del marchio"), ("sec", "Titolo della sezione")):
+        for key, label in (("name", T("Nome del marchio")), ("sec", T("Titolo della sezione"))):
             r = TextStyleRow(key, label)
             r.changed.connect(self.on_block_style)
             c2.lay.addWidget(r)
@@ -1234,8 +1234,8 @@ class MainWindow(QMainWindow):
             r.dot.hide()  # il colore si sceglie col pallino «Testo» qui sopra
         lay.addWidget(c2)
 
-        c3 = Card("table", "Sezioni e prezzi")
-        self.sec_chips = Chips("Aggiungi una sezione")
+        c3 = Card("table", T("Sezioni e prezzi"))
+        self.sec_chips = Chips(T("Aggiungi una sezione"))
         self.sec_chips.picked.connect(self.on_section)
         self.sec_chips.add.connect(self.sec_add)
         c3.lay.addWidget(self.sec_chips)
@@ -1243,15 +1243,15 @@ class MainWindow(QMainWindow):
         row.setSpacing(8)
         tcol = QVBoxLayout()
         tcol.setSpacing(4)
-        tcol.addWidget(field("Titolo della sezione"))
+        tcol.addWidget(field(T("Titolo della sezione")))
         self.sec_title = QLineEdit()
-        self.sec_title.setPlaceholderText("Es. CONDENSAZIONE")
+        self.sec_title.setPlaceholderText(T("Es. CONDENSAZIONE"))
         self.sec_title.textChanged.connect(self.on_sec_title)
         tcol.addWidget(self.sec_title)
         row.addLayout(tcol, 1)
         ccol = QVBoxLayout()
         ccol.setSpacing(4)
-        ccol.addWidget(field("Colonne"))
+        ccol.addWidget(field(T("Colonne")))
         self.cols_spin = CasellaNumero(2, 7)
         self.cols_spin.setObjectName("numero")
         self.cols_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1259,26 +1259,26 @@ class MainWindow(QMainWindow):
         self.cols_spin.valueChanged.connect(self.on_cols)
         cr = QHBoxLayout()
         cr.setSpacing(4)
-        cr.addWidget(tool_btn("minus", "Una colonna in meno", lambda: self.cols_spin.stepBy(-1)))
+        cr.addWidget(tool_btn("minus", T("Una colonna in meno"), lambda: self.cols_spin.stepBy(-1)))
         cr.addWidget(self.cols_spin)
-        cr.addWidget(tool_btn("plus", "Una colonna in più", lambda: self.cols_spin.stepBy(1)))
+        cr.addWidget(tool_btn("plus", T("Una colonna in più"), lambda: self.cols_spin.stepBy(1)))
         ccol.addLayout(cr)
         row.addLayout(ccol)
-        row.addWidget(tool_btn("up", "Sposta la sezione su", lambda: self.sec_move(-1)), 0, Qt.AlignmentFlag.AlignBottom)
-        row.addWidget(tool_btn("down", "Sposta la sezione giù", lambda: self.sec_move(1)), 0, Qt.AlignmentFlag.AlignBottom)
-        row.addWidget(tool_btn("copy", "Duplica la sezione", self.sec_dup), 0, Qt.AlignmentFlag.AlignBottom)
-        row.addWidget(tool_btn("trash", "Elimina la sezione", self.sec_del, ACCENT), 0, Qt.AlignmentFlag.AlignBottom)
+        row.addWidget(tool_btn("up", T("Sposta la sezione su"), lambda: self.sec_move(-1)), 0, Qt.AlignmentFlag.AlignBottom)
+        row.addWidget(tool_btn("down", T("Sposta la sezione giù"), lambda: self.sec_move(1)), 0, Qt.AlignmentFlag.AlignBottom)
+        row.addWidget(tool_btn("copy", T("Duplica la sezione"), self.sec_dup), 0, Qt.AlignmentFlag.AlignBottom)
+        row.addWidget(tool_btn("trash", T("Elimina la sezione"), self.sec_del, ACCENT), 0, Qt.AlignmentFlag.AlignBottom)
         c3.lay.addLayout(row)
         # colori della sezione, come nel marchio: Colore = intestazioni e 2° prezzo, Testo = modelli e prezzi
         crow = QHBoxLayout()
         crow.setSpacing(6)
         self.sec_dots = {}
-        for key, lab, tip in (("head_color", "Colore", "Colore delle intestazioni e del 2° prezzo di questa sezione"),
-                              ("text_color", "Testo", "Colore di modelli e prezzi di questa sezione")):
+        for key, lab, tip in (("head_color", T("Colore"), T("Colore delle intestazioni e del 2° prezzo di questa sezione")),
+                              ("text_color", T("Testo"), T("Colore di modelli e prezzi di questa sezione"))):
             dot = ColorDot(tip, 34)
             dot.setToolTip(tip)
             dot.changed.connect(lambda c, k=key: self.set_sec_color(k, c))
-            rst = tool_btn("refresh", "Torna al colore predefinito", lambda k=key: self.set_sec_color(k, ""),
+            rst = tool_btn("refresh", T("Torna al colore predefinito"), lambda k=key: self.set_sec_color(k, ""),
                            GRAY_500, "sizebtn")
             crow.addWidget(field(lab))
             crow.addWidget(dot)
@@ -1288,15 +1288,15 @@ class MainWindow(QMainWindow):
         crow.addStretch(1)
         c3.lay.addLayout(crow)
         self.sec_rows = {}
-        for key, label in (("head", "Intestazioni e 2° prezzo"), ("text", "Modelli e prezzi")):
+        for key, label in (("head", T("Intestazioni e 2° prezzo")), ("text", T("Modelli e prezzi"))):
             r = TextStyleRow(key, label)
             r.dot.hide()  # il colore si sceglie coi pallini qui sopra
             r.changed.connect(self.on_sec_style)
             c3.lay.addWidget(r)
             self.sec_rows[key] = r
-        hint = QLabel("La prima riga sono le intestazioni. Invio conferma la cella, <b>Ctrl+Invio</b> va a capo: "
+        hint = QLabel(T("La prima riga sono le intestazioni. Invio conferma la cella, <b>Ctrl+Invio</b> va a capo: "
                       "la seconda riga (es. prezzo alternativo) esce nel colore delle intestazioni. "
-                      "Con <b>Foto</b> metti un'immagine nella prima colonna della riga selezionata.")
+                      "Con <b>Foto</b> metti un'immagine nella prima colonna della riga selezionata."))
         hint.setObjectName("hint")
         hint.setWordWrap(True)
         c3.lay.addWidget(hint)
@@ -1311,15 +1311,15 @@ class MainWindow(QMainWindow):
         c3.lay.addWidget(self.table, 1)
         rb = QHBoxLayout()
         rb.setSpacing(6)
-        rb.addWidget(text_btn("plus", "Riga", self.row_add, NAVY, ""))
-        rb.addWidget(text_btn("copy", "Duplica", self.row_dup, NAVY, ""))
-        rb.addWidget(tool_btn("up", "Sposta la riga su", lambda: self.row_move(-1)))
-        rb.addWidget(tool_btn("down", "Sposta la riga giù", lambda: self.row_move(1)))
-        rb.addWidget(text_btn("image", "Foto", self.row_img_pick, NAVY, "",
-                              "Metti una foto nella prima colonna della riga selezionata"))
-        rb.addWidget(tool_btn("trash", "Togli la foto dalla riga selezionata", self.row_img_clear))
+        rb.addWidget(text_btn("plus", T("Riga"), self.row_add, NAVY, ""))
+        rb.addWidget(text_btn("copy", T("Duplica"), self.row_dup, NAVY, ""))
+        rb.addWidget(tool_btn("up", T("Sposta la riga su"), lambda: self.row_move(-1)))
+        rb.addWidget(tool_btn("down", T("Sposta la riga giù"), lambda: self.row_move(1)))
+        rb.addWidget(text_btn("image", T("Foto"), self.row_img_pick, NAVY, "",
+                              T("Metti una foto nella prima colonna della riga selezionata")))
+        rb.addWidget(tool_btn("trash", T("Togli la foto dalla riga selezionata"), self.row_img_clear))
         rb.addStretch(1)
-        rb.addWidget(text_btn("trash", "Elimina riga", self.row_del, ACCENT, "danger"))
+        rb.addWidget(text_btn("trash", T("Elimina riga"), self.row_del, ACCENT, "danger"))
         c3.lay.addLayout(rb)
         lay.addWidget(c3, 1)
         # la colonna non si stringe sotto il suo contenuto: niente schede tagliate né barra di scorrimento di lato
@@ -1333,11 +1333,11 @@ class MainWindow(QMainWindow):
         rl.setSpacing(8)
         tb = QHBoxLayout()
         tb.setContentsMargins(4, 0, 4, 0)
-        tb.addWidget(QLabel("ANTEPRIMA · FOGLIO A4", objectName="cardtitle"))
+        tb.addWidget(QLabel(T("ANTEPRIMA · FOGLIO A4"), objectName="cardtitle"))
         tb.addStretch(1)
-        tb.addWidget(tool_btn("zoomout", "Riduci (Ctrl+rotella)", lambda: self.zoom_by(1 / 1.15)))
-        tb.addWidget(tool_btn("fit", "Adatta alla larghezza", lambda: self.zoom_by(0)))
-        tb.addWidget(tool_btn("zoomin", "Ingrandisci (Ctrl+rotella)", lambda: self.zoom_by(1.15)))
+        tb.addWidget(tool_btn("zoomout", T("Riduci (Ctrl+rotella)"), lambda: self.zoom_by(1 / 1.15)))
+        tb.addWidget(tool_btn("fit", T("Adatta alla larghezza"), lambda: self.zoom_by(0)))
+        tb.addWidget(tool_btn("zoomin", T("Ingrandisci (Ctrl+rotella)"), lambda: self.zoom_by(1.15)))
         rl.addLayout(tb)
         self.paper = PaperView()
         self.paper_scroll = PaperScroll(self.paper)
@@ -1424,7 +1424,7 @@ class MainWindow(QMainWindow):
     def doc_name(self):
         if self.path:
             return os.path.splitext(os.path.basename(self.path))[0]
-        return self.doc.get("name") or "Listino senza nome"
+        return self.doc.get("name") or T("Listino senza nome")
 
     def update_label(self):
         name = self.doc_name()
@@ -1456,7 +1456,7 @@ class MainWindow(QMainWindow):
     def fill_blocks(self):
         self._loading = True
         self.bi = min(self.bi, max(0, len(self.doc["blocks"]) - 1))
-        self.block_chips.set_items([f"{b.get('name') or 'Marchio'}" for b in self.doc["blocks"]], self.bi)
+        self.block_chips.set_items([f"{b.get('name') or T('Marchio')}" for b in self.doc["blocks"]], self.bi)
         self._loading = False
         self.fill_block()
 
@@ -1480,7 +1480,7 @@ class MainWindow(QMainWindow):
             self.block_rows[key].setEnabled(b is not None)
         if b:
             self.si = min(self.si, max(0, len(b["sections"]) - 1))
-            self.sec_chips.set_items([s.get("title") or "Sezione" for s in b["sections"]], self.si)
+            self.sec_chips.set_items([s.get("title") or T("Sezione") for s in b["sections"]], self.si)
         else:
             self.sec_chips.set_items([], 0)
         self._loading = False
@@ -1509,7 +1509,7 @@ class MainWindow(QMainWindow):
             self.cols_spin.setValue(n)
             self.table.setColumnCount(n)
             self.table.setRowCount(len(s["rows"]) + 1)
-            self.table.setVerticalHeaderLabels(["Intest."] + [str(i + 1) for i in range(len(s["rows"]))])
+            self.table.setVerticalHeaderLabels([T("Intest.")] + [str(i + 1) for i in range(len(s["rows"]))])
             for c, text in enumerate(s["cols"]):
                 it = QTableWidgetItem(text)
                 f = it.font()
@@ -1526,8 +1526,8 @@ class MainWindow(QMainWindow):
                     it = QTableWidgetItem(rowv[c] if c < len(rowv) else "")
                     if c in marks[r]:
                         it.setBackground(QColor(MARK_BG))
-                        it.setToolTip("Da controllare: cifra corretta in automatico o letta con qualche dubbio "
-                                      "durante l'importazione. Quando la modifichi il giallo sparisce.")
+                        it.setToolTip(T("Da controllare: cifra corretta in automatico o letta con qualche dubbio "
+                                      "durante l'importazione. Quando la modifichi il giallo sparisce."))
                     if c == 0 and imgs[r]:
                         pm = QPixmap()
                         pm.loadFromData(base64.b64decode(imgs[r]))
@@ -1645,13 +1645,13 @@ class MainWindow(QMainWindow):
         if self._loading or not self.block():
             return
         self.block()["name"] = text
-        self.block_chips.rename(self.bi, text or "Marchio")
+        self.block_chips.rename(self.bi, text or T("Marchio"))
         self.touch()
 
     def pick_logo(self):
         last = self.settings.value("last_img_dir", os.path.expanduser("~"))
-        path, _ = QFileDialog.getOpenFileName(self, "Scegli la foto o il logo", last,
-                                              "Immagini (*.png *.jpg *.jpeg *.webp *.bmp *.gif)")
+        path, _ = QFileDialog.getOpenFileName(self, T("Scegli la foto o il logo"), last,
+                                              T("Immagini (*.png *.jpg *.jpeg *.webp *.bmp *.gif)"))
         if path:
             self.set_logo_from(path)
 
@@ -1692,7 +1692,7 @@ class MainWindow(QMainWindow):
                 return
 
     def block_add(self):
-        self.doc["blocks"].append(model.new_block(f"Marchio {len(self.doc['blocks']) + 1}"))
+        self.doc["blocks"].append(model.new_block(T("Marchio {0}", len(self.doc['blocks']) + 1)))
         self.bi, self.si = len(self.doc["blocks"]) - 1, 0
         self.fill_blocks()
         self.touch()
@@ -1700,8 +1700,8 @@ class MainWindow(QMainWindow):
     def block_del(self):
         if not self.block():
             return
-        if tk_choice(self, "Eliminare il marchio?", "Verranno eliminate anche tutte le sue sezioni.",
-                     [("Elimina", "accent"), ("Annulla", "ghost")]) != 0:
+        if tk_choice(self, T("Eliminare il marchio?"), T("Verranno eliminate anche tutte le sue sezioni."),
+                     [(T("Elimina"), "accent"), (T("Annulla"), "ghost")]) != 0:
             return
         del self.doc["blocks"][self.bi]
         self.si = 0
@@ -1727,7 +1727,7 @@ class MainWindow(QMainWindow):
         if self._loading or not self.section():
             return
         self.section()["title"] = text
-        self.sec_chips.rename(self.si, text or "Sezione")
+        self.sec_chips.rename(self.si, text or T("Sezione"))
         self.touch()
 
     def sec_add(self):
@@ -1858,11 +1858,11 @@ class MainWindow(QMainWindow):
     def row_img_pick(self):
         s, i = self.section(), self._cur_row()
         if not s or i < 0:
-            tk_info(self, APP_TITLE, "Clicca prima sulla riga a cui mettere la foto (non l'intestazione).")
+            tk_info(self, APP_TITLE, T("Clicca prima sulla riga a cui mettere la foto (non l'intestazione)."))
             return
         last = self.settings.value("last_img_dir", os.path.expanduser("~"))
-        path, _ = QFileDialog.getOpenFileName(self, "Foto per la prima colonna della riga", last,
-                                              "Immagini (*.png *.jpg *.jpeg *.webp *.bmp *.gif)")
+        path, _ = QFileDialog.getOpenFileName(self, T("Foto per la prima colonna della riga"), last,
+                                              T("Immagini (*.png *.jpg *.jpeg *.webp *.bmp *.gif)"))
         if not path:
             return
         self.settings.setValue("last_img_dir", os.path.dirname(path))
@@ -1907,8 +1907,8 @@ class MainWindow(QMainWindow):
     def maybe_save(self):
         if not self.dirty:
             return True
-        i = tk_choice(self, "Salvare le modifiche?", "Il listino ha modifiche non salvate.",
-                      [("Salva", "accent"), ("Non salvare", "ghost"), ("Annulla", "ghost")])
+        i = tk_choice(self, T("Salvare le modifiche?"), T("Il listino ha modifiche non salvate."),
+                      [(T("Salva"), "accent"), (T("Non salvare"), "ghost"), (T("Annulla"), "ghost")])
         if i == 0:
             return self.act_save()
         if i == 1:
@@ -1916,8 +1916,8 @@ class MainWindow(QMainWindow):
         return i == 1
 
     def act_rename(self):
-        value = tk_input(self, "Rinomina listino", "Nome del listino",
-                         self.doc_name() if (self.path or self.doc.get("name")) else "", "Rinomina")
+        value = tk_input(self, T("Rinomina listino"), T("Nome del listino"),
+                         self.doc_name() if (self.path or self.doc.get("name")) else "", T("Rinomina"))
         if value is None:
             return
         name = "".join(c for c in value if c not in '\\/:*?"<>|').strip().rstrip(".")
@@ -1927,7 +1927,7 @@ class MainWindow(QMainWindow):
             new = os.path.join(os.path.dirname(self.path), name + ".listino")
             if os.path.normcase(new) != os.path.normcase(self.path):
                 if os.path.exists(new):
-                    tk_warn(self, APP_TITLE, "Esiste già un listino con questo nome in questa cartella.")
+                    tk_warn(self, APP_TITLE, T("Esiste già un listino con questo nome in questa cartella."))
                     return
                 try:
                     os.replace(self.path, new)
@@ -1937,11 +1937,11 @@ class MainWindow(QMainWindow):
                 self.path = new
         self.doc["name"] = name
         self.update_label()
-        self.statusBar().showMessage(f"Listino rinominato in «{name}»", 4000)
+        self.statusBar().showMessage(T("Listino rinominato in «{0}»", name), 4000)
 
     # Apri e Importa mostrano gli stessi file: un .listino si apre, una foto o un PDF si importa
-    OPEN_FILTER = ("Listini, foto e PDF (*.listino *.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.pdf);;"
-                   "Listini tk-listino (*.listino);;Foto e PDF (*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.pdf)")
+    OPEN_FILTER = (T("Listini, foto e PDF (*.listino *.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.pdf);;"
+                   "Listini tk-listino (*.listino);;Foto e PDF (*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.pdf)"))
 
     def open_any(self, path):
         if path.lower().endswith(".listino"):
@@ -1952,7 +1952,7 @@ class MainWindow(QMainWindow):
 
     def act_import(self):
         last = self.settings.value("last_import_dir", os.path.expanduser("~"))
-        path, _ = QFileDialog.getOpenFileName(self, "Importa un listino da foto o PDF", last, self.OPEN_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, T("Importa un listino da foto o PDF"), last, self.OPEN_FILTER)
         if path:
             self.open_any(path)
 
@@ -1960,11 +1960,11 @@ class MainWindow(QMainWindow):
         if not self.maybe_save():
             return
         self.settings.setValue("last_import_dir", os.path.dirname(path))
-        prog = TkProgress(self, "Importazione", "Sto leggendo il listino")
-        prog.set_status("Può richiedere qualche secondo.")
+        prog = TkProgress(self, T("Importazione"), T("Sto leggendo il listino"))
+        prog.set_status(T("Può richiedere qualche secondo."))
         prog.show()
         self.imp_thread = t = ImportThread(path, self)
-        t.status.connect(lambda m: prog.set_status(m + " Può richiedere qualche secondo."))
+        t.status.connect(lambda m: prog.set_status(m + T(" Può richiedere qualche secondo.")))
 
         def ok(doc):
             from tklistino import importer
@@ -1974,17 +1974,17 @@ class MainWindow(QMainWindow):
             self.update_label()
             secs, rows = importer.summary(doc)
             marks = model.count_marks(doc)
-            yellow = (f"\n\n{marks} celle sono in giallo: le ho corrette in automatico o lette con qualche dubbio. "
-                      "Controllale una per una (quando modifichi una cella il giallo sparisce)." if marks else "")
+            yellow = (T("\n\n{0} celle sono in giallo: le ho corrette in automatico o lette con qualche "
+                        "dubbio. Controllale una per una (quando modifichi una cella il giallo sparisce).", marks) if marks else "")
             tk_info(
                 self, APP_TITLE,
-                f"Ho letto {secs} sezioni e {rows} righe.\n\nControlla bene i dati, soprattutto i prezzi: "
-                "quando la foto è sfocata o storta qualche cifra può essere sbagliata o mancare.\n"
-                "I titoli delle sezioni, se non si leggono, hanno un nome provvisorio: rinominali a destra." + yellow)
+                T("Ho letto {0} sezioni e {1} righe.\n\nControlla bene i dati, soprattutto i prezzi: quando la "
+                  "foto è sfocata o storta qualche cifra può essere sbagliata o mancare.\nI titoli delle "
+                  "sezioni, se non si leggono, hanno un nome provvisorio: rinominali a sinistra.", secs, rows) + yellow)
 
         def ko(msg):
             prog.close()
-            tk_warn(self, APP_TITLE, f"Importazione non riuscita:\n{msg}")
+            tk_warn(self, APP_TITLE, T("Importazione non riuscita:\n{0}", msg))
 
         t.done.connect(ok)
         t.failed.connect(ko)
@@ -1995,7 +1995,7 @@ class MainWindow(QMainWindow):
             self.load_document(model.new_document(), "")
 
     def act_open(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Apri listino", data_dir(), self.OPEN_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, T("Apri listino"), data_dir(), self.OPEN_FILTER)
         if path:
             self.open_any(path)
 
@@ -2011,9 +2011,9 @@ class MainWindow(QMainWindow):
         return self._write(self.path)
 
     def act_save_as(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Salva listino", os.path.join(data_dir(), self.doc_name() if (self.path or self.doc.get("name")) else "Listino")
+        path, _ = QFileDialog.getSaveFileName(self, T("Salva listino"), os.path.join(data_dir(), self.doc_name() if (self.path or self.doc.get("name")) else T("Listino"))
                                               + ".listino",
-                                              "Listini tk-listino (*.listino)")
+                                              T("Listini tk-listino (*.listino)"))
         if not path:
             return False
         if not path.lower().endswith(".listino"):
@@ -2030,7 +2030,7 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self.drop_recovery()
         self.update_label()
-        self.statusBar().showMessage("Listino salvato", 4000)
+        self.statusBar().showMessage(T("Listino salvato"), 4000)
         return True
 
     # ---------------------------------------------------------------- PDF e stampa
@@ -2125,12 +2125,12 @@ class MainWindow(QMainWindow):
         if not self.doc.get("da_controllare"):
             return True
         marks = model.count_marks(self.doc)
-        yellow = (f"Ci sono ancora {marks} celle in giallo, corrette in automatico o lette con qualche dubbio.\n\n"
+        yellow = (T("Ci sono ancora {0} celle in giallo, corrette in automatico o lette con qualche dubbio.\n\n", marks)
                   if marks else "")
-        i = tk_choice(self, "Hai controllato i prezzi?",
-                      f"Questo listino è stato importato da una foto o da un PDF e non è ancora stato ricontrollato.\n\n"
-                      f"{yellow}{rischio}",
-                      [("Torna a controllare", "ghost"), ("Ho controllato: continua", "accent")], "warn")
+        i = tk_choice(self, T("Hai controllato i prezzi?"),
+                      T("Questo listino è stato importato da una foto o da un PDF e non è ancora stato ricontrollato.")
+                      + f"\n\n{yellow}{rischio}",
+                      [(T("Torna a controllare"), "ghost"), (T("Ho controllato: continua"), "accent")], "warn")
         if i != 1:
             return False
         model.clear_marks(self.doc)
@@ -2141,9 +2141,9 @@ class MainWindow(QMainWindow):
     def act_pdf(self):
         if not self.confirm_checked(T("Un prezzo letto male finirebbe nel PDF.")):
             return
-        base = self.doc_name() if (self.path or self.doc.get("name")) else "Listino"
+        base = self.doc_name() if (self.path or self.doc.get("name")) else T("Listino")
         last = self.settings.value("last_pdf_dir", data_dir())
-        path, _ = QFileDialog.getSaveFileName(self, "Scarica PDF", os.path.join(last, base + ".pdf"),
+        path, _ = QFileDialog.getSaveFileName(self, T("Scarica PDF"), os.path.join(last, base + ".pdf"),
                                               "PDF (*.pdf)")
         if not path:
             return
@@ -2155,7 +2155,7 @@ class MainWindow(QMainWindow):
             tk_warn(self, APP_TITLE, frase_errore(T("Creazione del PDF non riuscita."), exc))
             return
         self.settings.setValue("last_pdf_dir", os.path.dirname(path))
-        self.statusBar().showMessage(f"PDF creato: {path}", 8000)
+        self.statusBar().showMessage(T("PDF creato: {0}", path), 8000)
         open_path(path)
 
     def act_print(self):
@@ -2163,7 +2163,7 @@ class MainWindow(QMainWindow):
         if not self.confirm_checked(T("Un prezzo letto male finirebbe nel foglio stampato.")):
             return
         if print_listino(self):
-            self.statusBar().showMessage("Inviato alla stampante", 5000)
+            self.statusBar().showMessage(T("Inviato alla stampante"), 5000)
 
     # ---------------------------------------------------------------- info e aggiornamenti
     def act_about(self):
@@ -2193,9 +2193,9 @@ class MainWindow(QMainWindow):
             return testo_pulsanti()
 
         InformazioniDialog(
-            pro.licenza(), APP_TITLE, VERSION, "Crea listini con foto, sezioni e prezzi, pronti da stampare o "
-            "scaricare in PDF.", render_icon(136), "#e11d48",
-            dati=[("I tuoi listini", data_dir())], url_sorgente=URL_SORGENTE, cartella_licenze=licenze_dir(),
+            pro.licenza(), APP_TITLE, VERSION, T("Crea listini con foto, sezioni e prezzi, pronti da stampare o "
+            "scaricare in PDF."), render_icon(136), "#e11d48",
+            dati=[(T("I tuoi listini"), data_dir())], url_sorgente=URL_SORGENTE, cartella_licenze=licenze_dir(),
             su_aggiornamenti=None if da_store() else lambda: self.check_updates(True),
             su_icona_desktop=self._icona_desktop if IS_WIN and not da_store() else None,
             pulsanti=[(testo_lingua(), cambia_lingua), (testo_pulsanti(), cambia_pulsanti)], parent=self).exec()
@@ -2206,12 +2206,12 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             tk_warn(self, APP_TITLE, frase_errore(T("Non riesco a creare l'icona sul Desktop."), exc))
             return
-        tk_info(self, APP_TITLE, f"Icona creata sul Desktop:\n{path}")
+        tk_info(self, APP_TITLE, T("Icona creata sul Desktop:\n{0}", path))
 
     def show_update_button(self, version):
         self.update_btn.setVisible(bool(version))
         if version:
-            self.update_btn.setText(f"Aggiorna a {version}")
+            self.update_btn.setText(T("Aggiorna a {0}", version))
 
     def check_updates(self, manual):
         if self.check_thread is not None and self.check_thread.isRunning():
@@ -2224,7 +2224,7 @@ class MainWindow(QMainWindow):
         self.check_thread = CheckThread(self)
         self.check_thread.checked.connect(lambda m, err: self._checked(m, err, manual))
         if manual:
-            self.statusBar().showMessage("Controllo aggiornamenti…")
+            self.statusBar().showMessage(T("Controllo aggiornamenti…"))
         self.check_thread.start()
 
     def _checked(self, manifest, error, manual):
@@ -2240,7 +2240,7 @@ class MainWindow(QMainWindow):
             self.settings.setValue("available", "")
             self.show_update_button(None)
             if manual:
-                tk_info(self, APP_TITLE, f"Hai già l'ultima versione di {APP_TITLE} ({VERSION}).")
+                tk_info(self, APP_TITLE, T("Hai già l'ultima versione di {0} ({1}).", APP_TITLE, VERSION))
             return
         self.manifest = manifest
         self.settings.setValue("available", version)
@@ -2263,16 +2263,16 @@ class MainWindow(QMainWindow):
     def start_update(self):
         asset = updater.asset_for(self.manifest)
         if asset is None:
-            tk_info(self, APP_TITLE, "Questa versione non è ancora disponibile per il tuo sistema.")
+            tk_info(self, APP_TITLE, T("Questa versione non è ancora disponibile per il tuo sistema."))
             return
         if not is_installed():
-            tk_info(self, APP_TITLE, "Stai usando la versione di sviluppo: l'aggiornamento "
-                                                     "automatico funziona solo con la versione portatile.")
+            tk_info(self, APP_TITLE, T("Stai usando la versione di sviluppo: l'aggiornamento "
+                                                     "automatico funziona solo con la versione portatile."))
             return
         if not self.maybe_save():
             return
         dest = os.path.join(updater.download_dir(), os.path.basename(asset["url"].split("?")[0]))
-        prog = TkProgress(self, "Aggiornamento in corso", f"Scarico {APP_TITLE} {self.manifest['version']}", True)
+        prog = TkProgress(self, T("Aggiornamento in corso"), T("Scarico {0} {1}", APP_TITLE, self.manifest['version']), True)
         prog.show()
         self.dl_thread = t = DownloadThread(asset["url"], dest, asset.get("sha256"), self)
 
@@ -2281,7 +2281,7 @@ class MainWindow(QMainWindow):
 
         def on_ok(path):
             prog.bar.setRange(0, 0)
-            prog.set_status("Installazione dell'aggiornamento…")
+            prog.set_status(T("Installazione dell'aggiornamento…"))
             try:
                 updater.apply_update(path, new_version=str(self.manifest["version"]))
             except Exception as exc:
@@ -2294,7 +2294,7 @@ class MainWindow(QMainWindow):
         def on_fail(msg):
             prog.close()
             if msg:
-                tk_warn(self, APP_TITLE, f"Aggiornamento non riuscito:\n{msg}")
+                tk_warn(self, APP_TITLE, T("Aggiornamento non riuscito:\n{0}", msg))
 
         prog.canceled.connect(t.cancel)
         t.progress.connect(on_progress)

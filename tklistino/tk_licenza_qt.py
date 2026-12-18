@@ -409,7 +409,7 @@ class ProDialog(QDialog):
             # riquadro della licenza come nei plugin TK: titolo + «Attiva», chiave nascosta con Mostra, Disattiva
             card, v = self._box("tkCard", True, (18, 16, 18, 18), 12)
             testa = QHBoxLayout()
-            testa.addWidget(self._testo("Licenza", "tkPassoTitolo", False))
+            testa.addWidget(self._testo(T("Licenza"), "tkPassoTitolo", False))
             testa.addWidget(self._testo("ATTIVA", "tkPillOk", False))
             testa.addStretch(1)
             piano = (info.get("piano") or "pro").upper()
@@ -449,7 +449,7 @@ class ProDialog(QDialog):
             self.lay.addWidget(card)
             piede = QHBoxLayout()
             piede.addStretch(1)
-            chiudi = self._pulsante("Chiudi")
+            chiudi = self._pulsante(T("Chiudi"))
             chiudi.clicked.connect(self.accept)
             piede.addWidget(chiudi)
             self.lay.addLayout(piede)
@@ -519,7 +519,7 @@ class ProDialog(QDialog):
             cod = self._testo(codice, "tkCodice", False)
             cod.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             riga.addWidget(cod, 1)
-            copia = self._pulsante("Copia")
+            copia = self._pulsante(T("Copia"))
             copia.setMinimumHeight(36)
 
             def _copia():
@@ -567,7 +567,7 @@ class ProDialog(QDialog):
         piede = QHBoxLayout()
         piede.addWidget(self._testo("Hai già una chiave o un codice Pro? Vai direttamente al passo 3.", "tkVoceTesto", False))
         piede.addStretch(1)
-        chiudi = self._pulsante("Chiudi")
+        chiudi = self._pulsante(T("Chiudi"))
         chiudi.clicked.connect(self.accept)
         piede.addWidget(chiudi)
         self.lay.addLayout(piede)
@@ -670,7 +670,7 @@ def ha_donato(lic) -> bool:
         return False
 
 
-def pulsante_caffe(lic, testo="Offrimi un caffè", nome_oggetto=""):
+def pulsante_caffe(lic, testo=T("Offrimi un caffè"), nome_oggetto=""):
     """Pulsante ambra «Offrimi un caffè» (come la card dei plugin TK), sempre visibile nelle Impostazioni.
     `nome_oggetto` = lo stesso objectName dei pulsanti vicini (es. "ghost", "tkChiaro"): così prende
     altezza, margini e arrotondamento del programma e cambia solo i colori.
@@ -682,7 +682,7 @@ def pulsante_caffe(lic, testo="Offrimi un caffè", nome_oggetto=""):
     except Exception:
         url = "https://pietrodefilippis.it/donazione/"
     b = _pulsante_colorato(testo, nome_oggetto, CAFFE, CAFFE_CHIARO, "#1f2937")
-    b.setToolTip("Un contributo libero per lo sviluppo, quando vuoi")
+    b.setToolTip(T("Un contributo libero per lo sviluppo, quando vuoi"))
     b.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(url)))
     return b
 
@@ -752,10 +752,10 @@ class CaffeDialog(_Centrata, QDialog):
         testa.addWidget(ic, 0, Qt.AlignmentFlag.AlignTop)
         col = QVBoxLayout()
         col.setSpacing(4)
-        tit = QLabel(f"Ti piace {nome_app}?")
+        tit = QLabel(T("Ti piace {0}?", nome_app))
         tit.setObjectName("tkTit")
         col.addWidget(tit)
-        t = QLabel(f"{nome_app} è gratis. Se ti è utile, offrimi un caffè: mi aiuta a migliorarlo e a crearne altri.")
+        t = QLabel(T("{0} è gratis. Se ti è utile, offrimi un caffè: mi aiuta a migliorarlo e a crearne altri.", nome_app))
         t.setObjectName("tkTesto")
         t.setWordWrap(True)
         col.addWidget(t)
@@ -763,13 +763,13 @@ class CaffeDialog(_Centrata, QDialog):
         lay.addLayout(testa)
         riga = QHBoxLayout()
         riga.setSpacing(8)
-        mai = QPushButton("Non mostrarlo più")
+        mai = QPushButton(T("Non mostrarlo più"))
         mai.setObjectName("tkLink")
         mai.setCursor(Qt.CursorShape.PointingHandCursor)
         mai.clicked.connect(self._mai)
         riga.addWidget(mai)
         riga.addStretch(1)
-        dopo = QPushButton("Più tardi")
+        dopo = QPushButton(T("Più tardi"))
         dopo.setObjectName("tkChiaro")
         dopo.setCursor(Qt.CursorShape.PointingHandCursor)
         dopo.clicked.connect(self.reject)
@@ -848,16 +848,16 @@ PRIVACY = "https://pietrodefilippis.it/privacy-policy/"
 AGPL = "https://www.gnu.org/licenses/agpl-3.0.html"
 AUTORE = "Pietro De Filippis (TecnikGeek)"
 
-TESTO_STATISTICHE = ("Aiutami a contare le installazioni: una volta al giorno il programma invia il suo nome, "
+TESTO_STATISTICHE = (T("Aiutami a contare le installazioni: una volta al giorno il programma invia il suo nome, "
                      "la versione e il sistema operativo, con un codice casuale. Niente file, nomi, email o "
-                     "contenuti. Puoi cambiare idea quando vuoi, nelle Impostazioni o in Informazioni.")
+                     "contenuti. Puoi cambiare idea quando vuoi, nelle Impostazioni o in Informazioni."))
 
 
 def _link(testo, url):
     return f'<a href="{url}" style="color:#93c5fd;">{testo}</a>'
 
 
-def casella_statistiche(lic, testo="Invia statistiche anonime di utilizzo"):
+def casella_statistiche(lic, testo=T("Invia statistiche anonime di utilizzo")):
     """Casella per le Impostazioni: accende o spegne il segnale giornaliero (consenso dell'utente)."""
     from PySide6.QtWidgets import QCheckBox
     c = QCheckBox(testo)
@@ -902,7 +902,7 @@ class BenvenutoDialog(_Centrata, QDialog):
             pm.setDevicePixelRatio(dpr)
             ic.setPixmap(pm)
             testa.addWidget(ic, 0, Qt.AlignmentFlag.AlignTop)
-        tit = QLabel(f"Benvenuto in {nome_app}")
+        tit = QLabel(T("Benvenuto in {0}", nome_app))
         tit.setObjectName("tkTit")
         testa.addWidget(tit, 1)
         lay.addLayout(testa)
@@ -951,7 +951,7 @@ class BenvenutoDialog(_Centrata, QDialog):
         bl = QVBoxLayout(box)
         bl.setContentsMargins(14, 12, 14, 12)
         bl.setSpacing(6)
-        self.casella = QCheckBox("Invia statistiche anonime di utilizzo")
+        self.casella = QCheckBox(T("Invia statistiche anonime di utilizzo"))
         self.casella.setChecked(False)
         bl.addWidget(self.casella)
         sp = QLabel(TESTO_STATISTICHE)
@@ -962,7 +962,7 @@ class BenvenutoDialog(_Centrata, QDialog):
 
         riga = QHBoxLayout()
         riga.addStretch(1)
-        ok = QPushButton("Inizia")
+        ok = QPushButton(T("Inizia"))
         ok.setObjectName("tkPrimo")
         ok.setCursor(Qt.CursorShape.PointingHandCursor)
         ok.setDefault(True)
@@ -1014,7 +1014,7 @@ class InformazioniDialog(_Centrata, QDialog):
         self.lic = lic
         self._dopo = None
         self._drag = None
-        self.setWindowTitle(f"Informazioni — {nome_app}")
+        self.setWindowTitle(T("Informazioni — {0}", nome_app))
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setModal(True)
@@ -1072,7 +1072,7 @@ class InformazioniDialog(_Centrata, QDialog):
         self._scorri.setWidget(self._corpo)
         cl.addWidget(self._scorri)
 
-        kicker = QLabel("INFORMAZIONI")
+        kicker = QLabel(T("INFORMAZIONI"))
         kicker.setObjectName("tkInfoKicker")
         lay.addWidget(kicker)
         testa = QHBoxLayout()
@@ -1099,9 +1099,9 @@ class InformazioniDialog(_Centrata, QDialog):
         testa.addLayout(col, 1)
         lay.addLayout(testa)
 
-        schede = [("Versione", f"{versione} · tutte le funzioni, gratis", ""),
-                  ("Licenza", "Software libero · GNU AGPL-3.0", "Fornito così com'è, senza alcuna garanzia."),
-                  ("Sviluppatore", f"TecnikGeek · {_link('pietrodefilippis.it', 'https://pietrodefilippis.it')}", "")]
+        schede = [(T("Versione"), T("{0} · tutte le funzioni, gratis", versione), ""),
+                  (T("Licenza"), T("Software libero · GNU AGPL-3.0"), T("Fornito così com'è, senza alcuna garanzia.")),
+                  (T("Sviluppatore"), f"TecnikGeek · {_link('pietrodefilippis.it', 'https://pietrodefilippis.it')}", "")]
         schede += [(t, v, nota) for t, v, *resto in dati for nota in [resto[0] if resto else ""]]
         for titolo, valore, nota in schede:
             lay.addWidget(self._scheda(titolo, valore, nota))
@@ -1112,11 +1112,11 @@ class InformazioniDialog(_Centrata, QDialog):
         pl = QVBoxLayout(priv)
         pl.setContentsMargins(16, 12, 16, 14)
         pl.setSpacing(6)
-        t = QLabel("PRIVACY")
+        t = QLabel(T("PRIVACY"))
         t.setObjectName("tkInfoTitolo")
         pl.addWidget(t)
-        tutte = [(casella_statistiche(lic), "Una volta al giorno: nome, versione e sistema, con un codice casuale. "
-                                            "Niente file né contenuti.")] + list(caselle)
+        tutte = [(casella_statistiche(lic), T("Una volta al giorno: nome, versione e sistema, con un codice casuale. "
+                                            "Niente file né contenuti."))] + list(caselle)
         for casella, spiega in tutte:
             casella.setToolTip("")
             casella.setStyleSheet("")          # prende lo stile della finestra (uguale ovunque)
@@ -1134,12 +1134,12 @@ class InformazioniDialog(_Centrata, QDialog):
             b.clicked.connect(lambda _=False, b=b, fn=fn: self._extra(b, fn))
             lay.addWidget(b)
         if su_aggiornamenti is not None:
-            agg = self._pulsante("Controlla aggiornamenti", "tkInfoAccento")
+            agg = self._pulsante(T("Controlla aggiornamenti"), "tkInfoAccento")
             agg.clicked.connect(lambda: self._chiudi_e(su_aggiornamenti))
             lay.addWidget(agg)
         riga = QHBoxLayout()
         riga.setSpacing(8)
-        lic_b = self._pulsante("Licenze e codice sorgente", "tkInfoChiaro")
+        lic_b = self._pulsante(T("Licenze e codice sorgente"), "tkInfoChiaro")
         lic_b.clicked.connect(lambda: LicenzeDialog(nome_app, versione, url_sorgente, cartella_licenze, self).exec())
         riga.addWidget(lic_b, 1)
         caffe = pulsante_caffe(lic, nome_oggetto="tkInfoChiaro")
@@ -1150,10 +1150,10 @@ class InformazioniDialog(_Centrata, QDialog):
         riga2 = QHBoxLayout()
         riga2.setSpacing(8)
         if su_icona_desktop is not None:
-            ico = self._pulsante("Icona sul Desktop", "tkInfoChiaro")
+            ico = self._pulsante(T("Icona sul Desktop"), "tkInfoChiaro")
             ico.clicked.connect(su_icona_desktop)
             riga2.addWidget(ico, 1)
-        chiudi = self._pulsante("Chiudi", "tkInfoChiaro")
+        chiudi = self._pulsante(T("Chiudi"), "tkInfoChiaro")
         chiudi.clicked.connect(self.accept)
         riga2.addWidget(chiudi, 1)
         lay.addLayout(riga2)
@@ -1246,7 +1246,7 @@ class LicenzeDialog(_Centrata, QDialog):
         super().__init__(parent)
         import os
         from PySide6.QtWidgets import QListWidget, QPlainTextEdit
-        self.setWindowTitle(f"{nome_app} — Licenze")
+        self.setWindowTitle(T("{0} — Licenze", nome_app))
         self.resize(760, 560)
         self.setStyleSheet(
             f"QDialog {{ background: {NAVY}; }} QLabel {{ color: #ffffff; background: transparent; }}"
@@ -1288,13 +1288,13 @@ class LicenzeDialog(_Centrata, QDialog):
         except Exception:
             pass
         if not self._file:
-            self.testo.setPlainText(f"Testi delle licenze non trovati. Li trovi nel codice sorgente: {url_sorgente}")
+            self.testo.setPlainText(T("Testi delle licenze non trovati. Li trovi nel codice sorgente: {0}", url_sorgente))
         self.elenco.currentRowChanged.connect(self._mostra)
         if self._file:
             self.elenco.setCurrentRow(0)
         riga = QHBoxLayout()
         riga.addStretch(1)
-        chiudi = QPushButton("Chiudi")
+        chiudi = QPushButton(T("Chiudi"))
         chiudi.clicked.connect(self.accept)
         riga.addWidget(chiudi)
         lay.addLayout(riga)

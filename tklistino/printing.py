@@ -20,10 +20,10 @@ from tklistino.errori import frase_errore
 from tklistino.lingua import T
 
 STATES = {
-    QPrinter.PrinterState.Idle: ("Pronta", "#15803d"),
-    QPrinter.PrinterState.Active: ("Sta stampando", "#1d4ed8"),
-    QPrinter.PrinterState.Aborted: ("Stampa interrotta", "#b45309"),
-    QPrinter.PrinterState.Error: ("Non pronta: controlla che sia accesa e collegata", "#b91c1c"),
+    QPrinter.PrinterState.Idle: (T("Pronta"), "#15803d"),
+    QPrinter.PrinterState.Active: (T("Sta stampando"), "#1d4ed8"),
+    QPrinter.PrinterState.Aborted: (T("Stampa interrotta"), "#b45309"),
+    QPrinter.PrinterState.Error: (T("Non pronta: controlla che sia accesa e collegata"), "#b91c1c"),
 }
 MARGIN_MM = 12
 
@@ -78,7 +78,7 @@ class PrintDialog(QDialog):
     def __init__(self, win):
         super().__init__(win)
         self.win = win
-        self.setWindowTitle("Stampa listino")
+        self.setWindowTitle(T("Stampa listino"))
         dentro_lo_schermo(self, 1040, 760)
         self.sheet = 0
         self.preview_doc = None
@@ -92,7 +92,7 @@ class PrintDialog(QDialog):
         side.setContentsMargins(0, 0, 0, 0)
         side.setSpacing(6)
 
-        side.addWidget(self._title("STAMPANTE"))
+        side.addWidget(self._title(T("STAMPANTE")))
         self.printer = QComboBox()
         names = QPrinterInfo.availablePrinterNames()
         self.printer.addItems(names)
@@ -104,32 +104,32 @@ class PrintDialog(QDialog):
         self.state.setWordWrap(True)
         side.addWidget(self.state)
         if sys.platform == "win32":
-            prefs = QPushButton("Preferenze della stampante…")
-            prefs.setToolTip("Qualità, tipo di carta e altre opzioni del driver")
+            prefs = QPushButton(T("Preferenze della stampante…"))
+            prefs.setToolTip(T("Qualità, tipo di carta e altre opzioni del driver"))
             prefs.clicked.connect(self._printer_prefs)
             side.addWidget(prefs)
 
         side.addSpacing(8)
-        side.addWidget(self._title("COPIE"))
+        side.addWidget(self._title(T("COPIE")))
         self.copies = CasellaNumero(1, 999)
         side.addWidget(self.copies)
 
         side.addSpacing(8)
-        side.addWidget(self._title("FOGLIO"))
+        side.addWidget(self._title(T("FOGLIO")))
         self.paper = QComboBox()
         self.orient = QComboBox()
-        self.orient.addItems(["Verticale", "Orizzontale"])
+        self.orient.addItems([T("Verticale"), T("Orizzontale")])
         self.color = QComboBox()
-        self.color.addItems(["A colori", "Bianco e nero"])
+        self.color.addItems([T("A colori"), T("Bianco e nero")])
         self.color.setCurrentIndex(1 if win.settings.value("print_gray", False) else 0)
         for w in (self.paper, self.orient, self.color):
             side.addWidget(w)
         side.addStretch(1)
 
         btns = QHBoxLayout()
-        cancel = QPushButton("Annulla")
+        cancel = QPushButton(T("Annulla"))
         cancel.clicked.connect(self.reject)
-        self.print_b = QPushButton("Stampa")
+        self.print_b = QPushButton(T("Stampa"))
         self.print_b.setObjectName("accent")
         self.print_b.setDefault(True)
         self.print_b.clicked.connect(self.accept)
@@ -181,14 +181,14 @@ class PrintDialog(QDialog):
         info = self._info()
         text, color = STATES.get(info.state(), ("", "#64748b"))
         if not self.printer.count():
-            text, color = "Nessuna stampante installata", "#b91c1c"
+            text, color = T("Nessuna stampante installata"), "#b91c1c"
         self.state.setText(text)
         self.state.setStyleSheet(f"color:{color}; font-weight:700;")
         prev = self.paper.currentData()
         self.paper.blockSignals(True)
         self.paper.clear()
         for s in (info.supportedPageSizes() or [QPageSize(QPageSize.PageSizeId.A4)]):
-            self.paper.addItem(f"Carta {s.name()}", s.id())
+            self.paper.addItem(T("Carta {0}", s.name()), s.id())
         idx = self.paper.findData(prev if prev is not None else QPageSize.PageSizeId.A4)
         self.paper.setCurrentIndex(max(0, idx))
         self.paper.blockSignals(False)
@@ -226,7 +226,7 @@ class PrintDialog(QDialog):
 
     def _refresh_nav(self):
         n = self.preview_doc.pageCount() if self.preview_doc else 0
-        self.sheet_label.setText(f"Foglio {self.sheet + 1} di {n}" if n else "")
+        self.sheet_label.setText(T("Foglio {0} di {1}", self.sheet + 1, n) if n else "")
         self.prev_b.setEnabled(self.sheet > 0)
         self.next_b.setEnabled(self.sheet < n - 1)
         self.print_b.setEnabled(self.printer.count() > 0)
@@ -237,7 +237,7 @@ class PrintDialog(QDialog):
         self.win.settings.setValue("print_gray", self.is_gray())
         pr = QPrinter(self._info(), QPrinter.PrinterMode.HighResolution)
         pr.setPageLayout(self._page_layout())
-        pr.setDocName("Listino")
+        pr.setDocName(T("Listino"))
         pr.setColorMode(QPrinter.ColorMode.GrayScale if self.is_gray() else QPrinter.ColorMode.Color)
         pr.setCopyCount(self.copies.value())
         try:
@@ -250,6 +250,6 @@ class PrintDialog(QDialog):
 
 def print_listino(win):
     if not QPrinterInfo.availablePrinterNames():
-        tk_warn(win, APP_TITLE, "Nessuna stampante installata.")
+        tk_warn(win, APP_TITLE, T("Nessuna stampante installata."))
         return False
     return PrintDialog(win).exec() == QDialog.DialogCode.Accepted
