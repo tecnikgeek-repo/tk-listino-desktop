@@ -352,6 +352,20 @@ def _title_html(doc):
     return ""
 
 
+def _first_width(doc, s):
+    """Larghezza (%) della prima colonna: 34 come sempre, di più solo se accanto a una foto una parola non ci sta
+    e verrebbe spezzata a metà («Cappu-ccino»)."""
+    size = font_style(doc, "text", s=s)["size"]
+    need = 0
+    for r, img in zip(s["rows"], row_images(s)):
+        for w in (str(r[0]).split() if img and r else []):
+            if any("\u2e80" <= c <= "\u9fff" for c in w):
+                continue  # il cinese va a capo dopo ogni carattere
+            need = max(need, len(w) * size * (0.84 if any(c > "\u036f" for c in w) else 0.72))
+    # foglio utile 527 pt, tabella larga tre quarti; 88 pt = foto, margini e distanza dal testo
+    return min(60, max(34, round((need + 88) / 3.65))) if need else 34
+
+
 def _section_html(doc, bi, block, si, a, b, with_images):
     """Tabella della sezione con le sole righe a..b-1: fascia e intestazioni ci sono sempre
     (una sezione che continua sulla pagina dopo le ripete)."""
@@ -360,8 +374,8 @@ def _section_html(doc, bi, block, si, a, b, with_images):
     css_sec = font_css(doc, "sec", block)
     imgs = row_images(s) if with_images else [""] * len(s["rows"])
     n = max(1, len(s["cols"]))
-    first_w = 34
-    rest_w = (66 // max(1, n - 1)) if n > 1 else 66
+    first_w = _first_width(doc, s)
+    rest_w = ((100 - first_w) // max(1, n - 1)) if n > 1 else 66
     widths = [first_w] + [rest_w] * (n - 1)
     t = [f"<table width='100%' border='1' cellspacing='0' cellpadding='0' "
          f"style='border-collapse:collapse; border-style:solid; border-color:{LINE_COLOR}'>"]

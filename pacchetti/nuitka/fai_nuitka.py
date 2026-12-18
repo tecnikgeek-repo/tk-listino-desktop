@@ -14,7 +14,6 @@ import sys
 
 import certifi  # noqa: F401 - se manca una libreria ci si ferma qui
 import PySide6
-import pypdfium2_raw
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FUORI = os.path.join(ROOT, "compilato")
@@ -23,9 +22,7 @@ shutil.rmtree(FUORI, ignore_errors=True)
 subprocess.run([
     sys.executable, "-m", "nuitka", "--standalone", "--msvc=latest", "--assume-yes-for-downloads",
     "--enable-plugin=pyside6", "--include-package=tklistino",
-    # PDFium (lettura dei PDF da importare) è una dll accanto al suo pacchetto
-    "--include-package=pypdfium2", "--include-package=pypdfium2_raw", "--include-package-data=pypdfium2",
-    "--include-package-data=pypdfium2_raw", "--include-data-files=" + os.path.join(os.path.dirname(pypdfium2_raw.__file__), "pdfium.dll") + "=pypdfium2_raw/pdfium.dll",
+    "--include-package=pypdfium2", "--include-package=pypdfium2_raw",  # con pdfium.dll (lettura dei PDF da importare)
     "--include-data-dir=assets=assets", "--include-data-dir=tklistino/fonts=tklistino/fonts",
     "--windows-console-mode=disable", "--windows-icon-from-ico=assets/tk-listino.ico",
     "--company-name=TecnikGeek", "--product-name=tk-listino", "--file-description=tk-listino",

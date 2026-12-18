@@ -225,7 +225,8 @@ NUM = re.compile(r"\d")
 
 def _is_title(text):
     letters = [c for c in text if c.isalpha()]
-    return len(letters) >= 5 and "+" not in text and not NUM.search(text) and text == text.upper()
+    minimo = 2 if any("\u4e00" <= c <= "\u9fff" for c in letters) else 5  # in cinese bastano due caratteri
+    return len(letters) >= minimo and "+" not in text and not NUM.search(text) and text == text.upper()
 
 
 # prezzo scritto per bene: 1.250,00 · 695,00 · -3,00 · 1,250.00 · 695.00 (la valuta resta quella del listino)
