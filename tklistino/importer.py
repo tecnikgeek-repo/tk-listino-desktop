@@ -6,6 +6,8 @@ import statistics
 from PySide6.QtGui import QColor, QImage
 
 from tklistino import model, ocr, prep
+from tklistino.errori import Leggibile
+from tklistino.lingua import LINGUA, SEPARATORI, T
 
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff")
 PDF_EXT = (".pdf",)
@@ -86,7 +88,7 @@ def load_images(path, max_pages=MAX_PAGES):
         try:
             pdf = pdfium.PdfDocument(path)
         except Exception:
-            raise ValueError("il PDF non si apre (protetto da password o danneggiato?)")
+            raise Leggibile(T("Il PDF non si apre: forse è protetto da password o danneggiato."))
         images = []
         try:
             for i in range(min(len(pdf), max_pages)):
@@ -105,11 +107,11 @@ def load_images(path, max_pages=MAX_PAGES):
         finally:
             pdf.close()
         if not images:
-            raise ValueError("il PDF non ha pagine leggibili")
+            raise Leggibile(T("Il PDF non ha pagine leggibili."))
         return images
     img = QImage(path)
     if img.isNull():
-        raise ValueError("immagine non leggibile")
+        raise Leggibile(T("Il file non è un'immagine che il programma sa leggere."))
     return [img]
 
 
@@ -226,7 +228,8 @@ def _is_title(text):
     return len(letters) >= 5 and "+" not in text and not NUM.search(text) and text == text.upper()
 
 
-MONEY = re.compile(r"-?€?(\d{1,3}(\.\d{3})+|\d+),\d\d")  # prezzo scritto per bene: 1.250,00 · 695,00 · -3,00
+# prezzo scritto per bene: 1.250,00 · 695,00 · -3,00 · 1,250.00 · 695.00 (la valuta resta quella del listino)
+MONEY = re.compile(r"-?[€$£¥₽]?((\d{1,3}(\.\d{3})+|\d+),\d\d|(\d{1,3}(,\d{3})+|\d+)\.\d\d)")
 
 
 def _clean_line(text, money, exact):
@@ -234,13 +237,13 @@ def _clean_line(text, money, exact):
     (scritte prima delle cifre, virgola aggiunta) o, per le foto, con una forma che non è quella di un prezzo."""
     raw = text.strip()
     negative = bool(re.match(r"[-−–]\s*\d", raw))  # il segno meno resta (sconti, rettifiche)
-    t = re.sub(r"^[^\d€]*(?=\d)", "", raw).replace(" ", "")
+    t = re.sub(r"^[^\d€$£¥₽]*(?=\d)", "", raw).replace(" ", "")
     if negative and not t.startswith("-"):
         t = "-" + t
     # «69500» → «695,00»: solo per il riconoscimento da foto (che a volte perde la virgola) e solo se la colonna
     # ha già i decimali veri; nel testo di un PDF le cifre sono esatte e non si toccano
     if money and not exact and re.fullmatch(r"-?\d{4,}", t):
-        t = t[:-2] + "," + t[-2:]
+        t = t[:-2] + money + t[-2:]  # money = separatore dei decimali della colonna
     doubt = t != raw.replace(" ", "").replace("−", "-").replace("–", "-")
     if not exact and money and not MONEY.fullmatch(t):
         doubt = True
@@ -298,8 +301,12 @@ def table_from_words(words, exact=False):
         vals = [g[i] for g in grid if g[i]]
         digits = sum(1 for v in vals if NUM.search(v))
         numeric.append(bool(vals) and digits >= 0.7 * len(vals) and i > 0)
-        # colonna di prezzi «con i decimali veri»: almeno metà dei valori (e almeno due) finisce con «,00»
-        money.append(sum(1 for v in vals if re.search(r",\d\d$", v)) >= max(2, 0.5 * len(vals)))
+        # colonna di prezzi «con i decimali veri»: almeno metà dei valori (e almeno due) finisce con «,00» o «.00»;
+        # si ricorda il separatore più usato nella colonna (se pari, quello della lingua del programma)
+        virgola = sum(1 for v in vals if re.search(r",\d\d$", v))
+        punto = sum(1 for v in vals if re.search(r"\.\d\d$", v))
+        sep = "," if virgola > punto else "." if punto > virgola else SEPARATORI[LINGUA][0]
+        money.append(sep if virgola + punto >= max(2, 0.5 * len(vals)) else "")
 
     sections, cur, pending_title, doc_title = [], None, "", title
 
@@ -310,7 +317,7 @@ def table_from_words(words, exact=False):
     def start(title, cols_text):
         nonlocal cur
         # dubbi = per ogni riga, le colonne da far controllare (vedi model.row_marks)
-        cur = {"title": title or f"SEZIONE {len(sections) + 1}", "cols": cols_text, "rows": [], "dubbi": []}
+        cur = {"title": title or T("SEZIONE {0}", len(sections) + 1), "cols": cols_text, "rows": [], "dubbi": []}
         sections.append(cur)
 
     def clean(i, v):
@@ -368,8 +375,21 @@ def table_from_words(words, exact=False):
     return sections, doc_title, brand
 
 
-KNOWN_HEADERS = ["MODELLO", "KW", "CASH", "IVATO", "BTU/h", "PREZZO", "DESCRIZIONE", "CODICE", "ARTICOLO", "QUANTITA",
-                 "LISTINO", "SCONTO", "NETTO", "PEZZI", "COLORE", "MISURA", "TOTALE"]
+# intestazioni che si riconoscono anche se lette male, nella lingua del programma (in cinese nessuna: troppo corte)
+KNOWN = {
+    "it": ["MODELLO", "KW", "CASH", "IVATO", "BTU/h", "PREZZO", "DESCRIZIONE", "CODICE", "ARTICOLO", "QUANTITA",
+           "LISTINO", "SCONTO", "NETTO", "PEZZI", "COLORE", "MISURA", "TOTALE"],
+    "en": ["MODEL", "KW", "CASH", "BTU/h", "PRICE", "DESCRIPTION", "CODE", "ITEM", "QUANTITY", "DISCOUNT", "NET",
+           "PIECES", "COLOUR", "COLOR", "SIZE", "TOTAL", "VAT"],
+    "fr": ["MODÈLE", "KW", "BTU/h", "PRIX", "DESCRIPTION", "CODE", "ARTICLE", "QUANTITÉ", "TARIF", "REMISE", "NET",
+           "PIÈCES", "COULEUR", "TAILLE", "TOTAL", "TTC", "HT"],
+    "es": ["MODELO", "KW", "BTU/h", "PRECIO", "DESCRIPCIÓN", "CÓDIGO", "ARTÍCULO", "CANTIDAD", "TARIFA", "DESCUENTO",
+           "NETO", "PIEZAS", "COLOR", "MEDIDA", "TOTAL", "IVA"],
+    "ru": ["МОДЕЛЬ", "KW", "BTU/h", "ЦЕНА", "ОПИСАНИЕ", "КОД", "АРТИКУЛ", "КОЛИЧЕСТВО", "СКИДКА", "НЕТТО", "ЦВЕТ",
+           "РАЗМЕР", "ИТОГО", "НДС"],
+    "zh": ["KW", "BTU/h"],
+}
+KNOWN_HEADERS = KNOWN[LINGUA]
 
 
 def _fix_headers(sections, n):
@@ -395,7 +415,7 @@ def _known(text, difflib):
     t = text.strip()
     if not t:
         return ""
-    key = re.sub(r"[^A-Za-z/]", "", t).upper()
+    key = "".join(c for c in t if c.isalpha() or c == "/").upper()  # anche lettere accentate e cirilliche
     m = difflib.get_close_matches(key, [k.upper() for k in KNOWN_HEADERS], n=1, cutoff=0.55)
     if m:
         return next(k for k in KNOWN_HEADERS if k.upper() == m[0])
@@ -409,7 +429,7 @@ def import_file(path, progress=None):
     words_pages = pdf_words(path) if is_pdf else None
     if words_pages is not None:  # PDF con testo vero: nessun riconoscimento, cifre esatte
         if progress:
-            progress("Leggo il testo del PDF…")
+            progress(T("Leggo il testo del PDF…"))
         try:
             color = dominant_color(load_images(path, 1)[0])
         except Exception:
@@ -422,11 +442,11 @@ def import_file(path, progress=None):
     else:
         images = load_images(path)
         if progress:
-            progress("Preparo le immagini…")
+            progress(T("Preparo le immagini…"))
         color = dominant_color(images[0])
         prepared = [prep.enhance(im) for im in images]
         if progress:
-            progress("Leggo il testo…")
+            progress(T("Leggo il testo…"))
         pages = ocr.recognize(prepared)
         sections, title, brand = [], "", ""
         for lines in pages:
@@ -434,13 +454,13 @@ def import_file(path, progress=None):
             sections += secs
             title, brand = title or t, brand or b
     if not sections:
-        raise ValueError("non ho trovato nessuna tabella: prova con una foto più nitida e dritta")
+        raise Leggibile(T("Non ho trovato nessuna tabella: prova con una foto più nitida e dritta."))
     doc = model.new_document()
     doc["name"] = os.path.splitext(os.path.basename(path))[0]
     doc["title"] = title
     if color:
         doc["accent"] = color
-    block = model.new_block(brand.strip() or "Marchio 1")
+    block = model.new_block(brand.strip() or T("Marchio {0}", 1))
     block["sections"] = sections
     doc["blocks"] = [block]
     doc["da_controllare"] = True  # prima del primo PDF o della prima stampa si chiede se è stato ricontrollato

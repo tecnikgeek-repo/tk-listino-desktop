@@ -45,6 +45,75 @@ def _writable_dir(path):
         return False
 
 
+def _documenti():
+    """Cartella Documenti vera di Windows (anche quando è spostata su OneDrive)."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x0005, None, 0, buf) == 0 and buf.value:  # CSIDL_PERSONAL
+            return buf.value
+    except Exception:
+        pass
+    return os.path.join(os.path.expanduser("~"), "Documents")
+
+
+# listini copiati dalla versione scaricata dal sito al primo avvio della versione dello Store: (cartella, quanti)
+MIGRATI = None
+
+
+def _cartelle_versione_sito():
+    """Dove tiene i listini la versione portatile scaricata dal sito: «Listini» accanto alla cartella «app».
+    La si ritrova dal registro (programma dei file .listino, voce di «App installate») o nel ripiego in Documenti."""
+    out = []
+    try:
+        import winreg
+
+        def leggi(chiave, nome=""):
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, chiave) as k:
+                    return str(winreg.QueryValueEx(k, nome)[0] or "")
+            except OSError:
+                return ""
+        comando = leggi(r"Software\Classes\TKLISTINO.Listino\shell\open\command")
+        run = [x for x in comando.split('"') if x.lower().endswith("run.py")]
+        if run:
+            out.append(os.path.join(os.path.dirname(os.path.dirname(run[0])), "Listini"))
+        base = leggi(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\tk-listino", "InstallLocation")
+        if base:
+            out.append(os.path.join(base, "Listini"))
+    except Exception:
+        pass
+    out.append(os.path.join(os.path.expanduser("~"), "Documents", "tkListino"))
+    return out
+
+
+def _copia_dalla_versione_sito(dest):
+    """Prima apertura della versione dello Store: copia (non sposta) listini e impostazioni della versione del sito,
+    così chi cambia versione ritrova tutto. Le copie già presenti non si toccano."""
+    global MIGRATI
+    if os.path.exists(os.path.join(dest, "impostazioni.json")):
+        return
+    import shutil
+    for src in _cartelle_versione_sito():
+        try:
+            if not os.path.isdir(src) or os.path.normcase(os.path.abspath(src)) == os.path.normcase(dest):
+                continue
+            nomi = [n for n in os.listdir(src) if os.path.isfile(os.path.join(src, n)) and not n.endswith(".tmp")]
+            listini = [n for n in nomi if n.lower().endswith(".listino")]
+            if not listini and "impostazioni.json" not in nomi:
+                continue
+            for n in nomi:
+                if not os.path.exists(os.path.join(dest, n)):
+                    shutil.copy2(os.path.join(src, n), os.path.join(dest, n))
+            MIGRATI = (src, len(listini))
+            return
+        except OSError:
+            continue
+
+
+_STORE_DIR = None
+
+
 def data_dir():
     """Cartella dei listini. Windows: «Listini» accanto a «app» (sulla pennetta). Mac: accanto al .app se sta su un
     disco esterno scrivibile (pennetta), altrimenti Documenti/tk-listino/Listini. Linux: accanto all'AppImage se sta
@@ -54,6 +123,17 @@ def data_dir():
         path = os.environ["TKLISTINO_DATI"]
         os.makedirs(path, exist_ok=True)
         return path
+    from tklistino.store import da_store
+    if da_store():
+        # versione del Microsoft Store: niente modalità portatile (il programma sta in una cartella di sola lettura);
+        # i listini vanno in Documenti\tk-listino, che Windows non nasconde nel pacchetto e che l'utente vede
+        global _STORE_DIR
+        if _STORE_DIR is None:
+            path = os.path.join(_documenti(), "tk-listino")
+            os.makedirs(path, exist_ok=True)
+            _copia_dalla_versione_sito(path)
+            _STORE_DIR = path
+        return _STORE_DIR
     if IS_LINUX:
         appimage = tk_linux.appimage_path()
         parent = os.path.dirname(appimage) if appimage else ""
@@ -105,7 +185,8 @@ def open_path(path):
 def human_size(n):
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+            from tklistino.lingua import decimale
+            return f"{n:.0f} {unit}" if unit == "B" else decimale(f"{n:.1f}") + f" {unit}"
         n /= 1024
 
 
@@ -179,7 +260,8 @@ def _make_shortcut(folder_expr):
 
 def create_desktop_shortcut():
     if not IS_WIN:
-        raise RuntimeError("disponibile solo su Windows")
+        from tklistino.lingua import T
+        raise RuntimeError(T("disponibile solo su Windows"))
     return _make_shortcut("[Environment]::GetFolderPath('Desktop')")
 
 

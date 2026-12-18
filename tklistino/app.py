@@ -19,7 +19,10 @@ from PySide6.QtWidgets import (
     QSizePolicy, QSplitter, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
-from tklistino import APP_TITLE, URL_SORGENTE, VERSION, model, pro, updater
+from tklistino import APP_TITLE, URL_SORGENTE, VERSION, lingua, model, pro, updater
+from tklistino.errori import Leggibile, frase_errore, motivo_errore
+from tklistino.lingua import LINGUA, T
+from tklistino.store import da_store
 from tklistino.numero import CasellaNumero
 from tklistino.tk_licenza_qt import dentro_lo_schermo, testata_compatta
 from tklistino.util import (
@@ -226,7 +229,7 @@ def shrink_logo(path, max_w=700):
     """Foto → PNG ridotto in base64 (il listino resta leggero e portatile)."""
     img = QImage(path)
     if img.isNull():
-        raise ValueError("immagine non leggibile")
+        raise Leggibile(T("Il file non è un'immagine che il programma sa leggere."))
     if img.width() > max_w:
         img = img.scaledToWidth(max_w, Qt.TransformationMode.SmoothTransformation)
     buf = QBuffer()
@@ -255,7 +258,7 @@ class CellDelegate(QStyledItemDelegate):
         if not str(index.data(Qt.ItemDataRole.DisplayRole) or ""):
             painter.save()
             painter.setPen(QColor(GRAY_400))
-            painter.drawText(option.rect.adjusted(10, 0, -4, 0), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), "Testo")
+            painter.drawText(option.rect.adjusted(10, 0, -4, 0), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), T("Testo"))
             painter.restore()
 
     def createEditor(self, parent, option, index):
@@ -470,9 +473,9 @@ class TextStyleRow(QFrame):
         sb.addWidget(self.size_lab)
         sb.addWidget(plus)
         lay.addWidget(size_box)
-        self.bold = QPushButton("G")
+        self.bold = QPushButton(T("G"))
         self.bold.setToolTip("Grassetto")
-        self.italic = QPushButton("C")
+        self.italic = QPushButton(T("C"))
         self.italic.setToolTip("Corsivo")
         for b, k in ((self.bold, "bold"), (self.italic, "italic")):
             b.setObjectName("toggle")
@@ -679,7 +682,7 @@ class ImportThread(QThread):
             from tklistino import importer
             self.done.emit(importer.import_file(self.path, self.status.emit))
         except Exception as exc:
-            self.failed.emit(str(exc))
+            self.failed.emit(motivo_errore(exc))
 
 
 class CheckThread(QThread):
@@ -713,7 +716,7 @@ class DownloadThread(QThread):
         except InterruptedError:
             self.failed.emit("")
         except Exception as exc:
-            self.failed.emit(str(exc))
+            self.failed.emit(motivo_errore(exc))
 
 
 class TkDialog(QDialog):
@@ -843,6 +846,31 @@ def tk_warn(parent, title, text):
     tk_choice(parent, title, text, [("OK", "accent")], "warn")
 
 
+def tk_lingua(parent):
+    """Scelta della lingua nel nostro stile: Automatica e le lingue (italiano in fondo). Ritorna il codice o None."""
+    dlg = TkDialog(parent, 360)
+    dlg.head(_kind_icon("ask"), T("Lingua"), T("«Automatica» segue la lingua del sistema. Il cambio vale dalla "
+                                               "prossima apertura del programma."))
+    attuale = lingua.scelta()
+    result = {"c": None}
+    for codice, nome in (("auto", T("Automatica")),) + lingua.LINGUE:
+        b = QPushButton(nome)
+        b.setObjectName("accent" if codice == attuale else "ghost")
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.clicked.connect(lambda _=False, c=codice: (result.__setitem__("c", c), dlg.accept()))
+        dlg.body.addWidget(b)
+    row = QHBoxLayout()
+    row.addStretch(1)
+    cancel = QPushButton(T("Annulla"))
+    cancel.setObjectName("ghost")
+    cancel.setCursor(Qt.CursorShape.PointingHandCursor)
+    cancel.clicked.connect(dlg.reject)
+    row.addWidget(cancel)
+    dlg.body.addLayout(row)
+    dlg.exec()
+    return result["c"]
+
+
 class TkProgress(TkDialog):
     """Barra di avanzamento nel nostro stile (download, importazione)."""
     canceled = Signal()
@@ -960,7 +988,8 @@ class MainWindow(QMainWindow):
 
     def start_network(self):
         """Dopo la finestra di benvenuto (mai prima): controllo aggiornamenti e, solo col consenso, statistiche."""
-        QTimer.singleShot(2500, lambda: self.check_updates(False))
+        if not da_store():  # la versione dello Store la aggiorna Windows
+            QTimer.singleShot(2500, lambda: self.check_updates(False))
         if "--selftest" not in sys.argv and "--import-test" not in sys.argv:
             QTimer.singleShot(6000, self._avvia_licenza)
 
@@ -1019,7 +1048,8 @@ class MainWindow(QMainWindow):
             return False
         orig = info.get("orig") or ""
         name = os.path.splitext(os.path.basename(orig))[0] if orig else "Listino senza nome"
-        when = time.strftime("%d/%m/%Y alle %H:%M", time.localtime(float(info.get("time") or 0)))
+        quando = time.localtime(float(info.get("time") or 0))
+        when = T("{0} alle {1}", lingua.data(quando), time.strftime("%H:%M", quando))
         i = tk_choice(self, "Recupero del listino",
                       f"L'ultima volta {APP_TITLE} si è chiuso senza salvare le modifiche a «{name}».\n\n"
                       f"Ho una copia di recupero del {when}: vuoi riprenderla? Il file del listino non è stato "
@@ -1031,7 +1061,7 @@ class MainWindow(QMainWindow):
         try:
             doc = model.load(info["file"])
         except Exception as exc:
-            tk_warn(self, APP_TITLE, f"Non riesco a leggere la copia di recupero:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Non riesco a leggere la copia di recupero."), exc))
             return False
         self.load_document(doc, orig if orig and os.path.isdir(os.path.dirname(orig)) else "")
         self.dirty = True
@@ -1089,7 +1119,8 @@ class MainWindow(QMainWindow):
         hl.addWidget(self.pdf_btn)
         self.stampa_btn = text_btn("print", "Stampa", self.act_print, NAVY, "light", "Stampa il listino (Ctrl+P)")
         hl.addWidget(self.stampa_btn)
-        hl.addWidget(text_btn("gear", "", self.act_about, tip="Impostazioni: aggiornamenti, icona sul Desktop, informazioni"))
+        hl.addWidget(text_btn("gear", "", self.act_about, tip=T("Impostazioni: lingua e informazioni") if da_store()
+                              else T("Impostazioni: lingua, aggiornamenti, icona sul Desktop, informazioni")))
         root.addWidget(header)
 
         split = QSplitter()
@@ -1336,7 +1367,7 @@ class MainWindow(QMainWindow):
     def ensure_file_assoc(self):
         """Doppio clic su un .listino = tk-listino (non «Python»), con la nostra icona. Su Linux anche la voce nel
         menu delle applicazioni (tipo di file in ~/.local/share/mime, .desktop, xdg-mime)."""
-        if IS_WIN:
+        if IS_WIN and not da_store():  # nello Store i .listino li dichiara il pacchetto
             from tklistino import winreg_assoc
             winreg_assoc.ensure_registered()
         elif IS_LINUX and is_installed() and "--selftest" not in sys.argv:
@@ -1353,7 +1384,7 @@ class MainWindow(QMainWindow):
     def ensure_shortcut(self):
         """Nella cartella del programma: collegamento «tk-listino» con la nostra icona (il .cmd non può averla).
         Prima rinomina quello che le versioni ≤ 1.8.12 hanno creato come «tkLISTINO»."""
-        if not IS_WIN or not is_installed():
+        if not IS_WIN or not is_installed() or da_store():
             return
         import threading
         threading.Thread(target=migrate_old_names, daemon=True).start()
@@ -1631,7 +1662,7 @@ class MainWindow(QMainWindow):
         try:
             self.block()["logo"] = shrink_logo(path)
         except Exception as exc:
-            tk_warn(self, APP_TITLE, f"Non riesco a leggere l'immagine:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Non riesco a leggere l'immagine."), exc))
             return
         self.fill_block()
         self.touch()
@@ -1838,7 +1869,7 @@ class MainWindow(QMainWindow):
         try:
             data = shrink_logo(path, 240)
         except Exception as exc:
-            tk_warn(self, APP_TITLE, f"Non riesco a leggere l'immagine:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Non riesco a leggere l'immagine."), exc))
             return
         imgs = model.row_images(s)
         imgs[i] = data
@@ -1901,7 +1932,7 @@ class MainWindow(QMainWindow):
                 try:
                     os.replace(self.path, new)
                 except OSError as exc:
-                    tk_warn(self, APP_TITLE, f"Non riesco a rinominare il file:\n{exc}")
+                    tk_warn(self, APP_TITLE, frase_errore(T("Non riesco a rinominare il file."), exc))
                     return
                 self.path = new
         self.doc["name"] = name
@@ -1972,7 +2003,7 @@ class MainWindow(QMainWindow):
         try:
             self.load_document(model.load(path), path)
         except Exception as exc:
-            tk_warn(self, APP_TITLE, f"Non riesco ad aprire il listino:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Non riesco ad aprire il listino."), exc))
 
     def act_save(self):
         if not self.path:
@@ -1993,7 +2024,7 @@ class MainWindow(QMainWindow):
         try:
             model.save(path, self.doc)
         except OSError as exc:
-            tk_warn(self, APP_TITLE, f"Salvataggio non riuscito:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Salvataggio non riuscito."), exc))
             return False
         self.path = path
         self.dirty = False
@@ -2089,7 +2120,7 @@ class MainWindow(QMainWindow):
         pr.setOutputFileName(path)
         self.build_print_doc(pr).print_(pr)
 
-    def confirm_checked(self, what):
+    def confirm_checked(self, rischio):
         """Listino importato e non ancora ricontrollato: prima del primo PDF (o della prima stampa) si chiede."""
         if not self.doc.get("da_controllare"):
             return True
@@ -2098,7 +2129,7 @@ class MainWindow(QMainWindow):
                   if marks else "")
         i = tk_choice(self, "Hai controllato i prezzi?",
                       f"Questo listino è stato importato da una foto o da un PDF e non è ancora stato ricontrollato.\n\n"
-                      f"{yellow}Un prezzo letto male finirebbe nel {what}.",
+                      f"{yellow}{rischio}",
                       [("Torna a controllare", "ghost"), ("Ho controllato: continua", "accent")], "warn")
         if i != 1:
             return False
@@ -2108,7 +2139,7 @@ class MainWindow(QMainWindow):
         return True
 
     def act_pdf(self):
-        if not self.confirm_checked("PDF"):
+        if not self.confirm_checked(T("Un prezzo letto male finirebbe nel PDF.")):
             return
         base = self.doc_name() if (self.path or self.doc.get("name")) else "Listino"
         last = self.settings.value("last_pdf_dir", data_dir())
@@ -2121,7 +2152,7 @@ class MainWindow(QMainWindow):
         try:
             self.write_pdf(path)
         except Exception as exc:
-            tk_warn(self, APP_TITLE, f"Creazione del PDF non riuscita:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Creazione del PDF non riuscita."), exc))
             return
         self.settings.setValue("last_pdf_dir", os.path.dirname(path))
         self.statusBar().showMessage(f"PDF creato: {path}", 8000)
@@ -2129,7 +2160,7 @@ class MainWindow(QMainWindow):
 
     def act_print(self):
         from tklistino.printing import print_listino
-        if not self.confirm_checked("foglio stampato"):
+        if not self.confirm_checked(T("Un prezzo letto male finirebbe nel foglio stampato.")):
             return
         if print_listino(self):
             self.statusBar().showMessage("Inviato alla stampante", 5000)
@@ -2140,7 +2171,21 @@ class MainWindow(QMainWindow):
         from tklistino.tk_licenza_qt import InformazioniDialog
 
         def testo_pulsanti():
-            return "Pulsanti in alto con il nome: " + ("SÌ" if self.btn_text_on() else "NO")
+            return T("Pulsanti in alto con il nome: {0}", T("SÌ") if self.btn_text_on() else T("NO"))
+
+        def testo_lingua():
+            return T("Lingua: {0}", lingua.nome_lingua(lingua.scelta()))
+
+        def cambia_lingua():
+            sopra = QApplication.activeWindow() or self
+            codice = tk_lingua(sopra)
+            if codice is None or codice == lingua.scelta():
+                return None
+            lingua.scegli(codice)
+            # il messaggio nella lingua appena scelta, così lo capisce chi l'ha scelta
+            tk_info(sopra, APP_TITLE, lingua.in_lingua("La lingua cambia alla prossima apertura di tk-listino.",
+                                                       lingua.effettiva(codice)))
+            return testo_lingua()
 
         def cambia_pulsanti():
             self.settings.setValue("btn_text", not self.btn_text_on())
@@ -2151,15 +2196,15 @@ class MainWindow(QMainWindow):
             pro.licenza(), APP_TITLE, VERSION, "Crea listini con foto, sezioni e prezzi, pronti da stampare o "
             "scaricare in PDF.", render_icon(136), "#e11d48",
             dati=[("I tuoi listini", data_dir())], url_sorgente=URL_SORGENTE, cartella_licenze=licenze_dir(),
-            su_aggiornamenti=lambda: self.check_updates(True),
-            su_icona_desktop=self._icona_desktop if IS_WIN else None,
-            pulsanti=[(testo_pulsanti(), cambia_pulsanti)], parent=self).exec()
+            su_aggiornamenti=None if da_store() else lambda: self.check_updates(True),
+            su_icona_desktop=self._icona_desktop if IS_WIN and not da_store() else None,
+            pulsanti=[(testo_lingua(), cambia_lingua), (testo_pulsanti(), cambia_pulsanti)], parent=self).exec()
 
     def _icona_desktop(self):
         try:
             path = create_desktop_shortcut()
         except Exception as exc:
-            tk_warn(self, APP_TITLE, f"Non riesco a creare l'icona sul Desktop:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Non riesco a creare l'icona sul Desktop."), exc))
             return
         tk_info(self, APP_TITLE, f"Icona creata sul Desktop:\n{path}")
 
@@ -2186,8 +2231,8 @@ class MainWindow(QMainWindow):
         self.statusBar().clearMessage()  # «Controllo aggiornamenti…» non deve restare in basso
         if manifest is None:
             if manual:
-                tk_warn(self, APP_TITLE, f"Impossibile controllare gli aggiornamenti.\n"
-                                                     f"Verifica la connessione a internet.\n\n{error}")
+                tk_warn(self, APP_TITLE, T("Impossibile controllare gli aggiornamenti.\n"
+                                           "Verifica la connessione a internet."))
             return
         self.settings.setValue("last_check", time.time())
         version = str(manifest["version"])
@@ -2241,7 +2286,7 @@ class MainWindow(QMainWindow):
                 updater.apply_update(path, new_version=str(self.manifest["version"]))
             except Exception as exc:
                 prog.close()
-                tk_warn(self, APP_TITLE, f"Aggiornamento non riuscito:\n{exc}")
+                tk_warn(self, APP_TITLE, frase_errore(T("Aggiornamento non riuscito."), exc))
                 return
             self.closing_for_update = True
             QTimer.singleShot(300, QApplication.instance().quit)
@@ -2383,20 +2428,33 @@ def main():
     app.setStyle("Fusion")
     if IS_LINUX:
         _linux_avvio(app)
+    # dialoghi standard di Qt (colori, pulsanti OK/Annulla…) nella lingua del programma: l'inglese è già il loro
     import PySide6
-    from PySide6.QtCore import QLibraryInfo, QTranslator
+    from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+    qt = "qtbase_" + {"zh": "zh_CN"}.get(LINGUA, LINGUA)
+    QLocale.setDefault(QLocale(qt[7:]))
     tr = QTranslator(app)
     for folder in (os.path.join(os.path.dirname(PySide6.__file__), "translations"),
-                   QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
-        if tr.load("qtbase_it", folder):
+                   QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath),
+                   os.path.join(APP_ROOT, "assets")):  # programma compilato per lo Store
+        if LINGUA != "en" and tr.load(qt, folder):
             app.installTranslator(tr)
             break
     if IS_WIN:
-        app.setFont(QFont("Segoe UI", 10))
+        # cinese semplificato: senza, Windows può scegliere un carattere giapponese
+        f = QFont("Segoe UI", 10)
+        if LINGUA == "zh":
+            f.setFamilies(["Microsoft YaHei UI", "Segoe UI"])
+        app.setFont(f)
+    if "--prova-store" in argv:
+        from tklistino.prova_store import run as prova_store
+        i = argv.index("--prova-store")
+        prova_store(argv[i + 1], argv[i + 2])
     settings = Settings()
     win = MainWindow(settings)
-    sample = os.path.join(data_dir(), "Esempio.listino")
-    if not os.path.exists(sample):
+    # listino di esempio nella lingua del programma (chi ha già quello italiano non ne riceve un altro)
+    sample = os.path.join(data_dir(), T("Esempio") + ".listino")
+    if not os.path.exists(sample) and not os.path.exists(os.path.join(data_dir(), "Esempio.listino")):
         try:
             model.save(sample, model.sample_document())
         except OSError:
@@ -2429,6 +2487,12 @@ def main():
     app.processEvents()
     # primo avvio: benvenuto (software libero, privacy, consenso alle statistiche); nessuna rete prima della risposta
     pro.benvenuto(win)
+    from tklistino import util
+    if util.MIGRATI:  # versione dello Store aperta la prima volta: listini copiati da quella del sito
+        cartella, quanti = util.MIGRATI
+        tk_info(win, APP_TITLE, T("Ho trovato i listini della versione di tk-listino scaricata dal sito e li ho "
+                                  "copiati qui ({0}):\n{1}\n\nGli originali sono rimasti dov'erano.", quanti,
+                                  data_dir()))
     win.offer_recovery()
     win.start_network()
     pro.invito(win)

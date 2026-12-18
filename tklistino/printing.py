@@ -16,6 +16,8 @@ from tklistino.numero import CasellaNumero
 from tklistino.tk_licenza_qt import dentro_lo_schermo
 from tklistino import APP_TITLE
 from tklistino.app import tk_warn
+from tklistino.errori import frase_errore
+from tklistino.lingua import T
 
 STATES = {
     QPrinter.PrinterState.Idle: ("Pronta", "#15803d"),
@@ -241,7 +243,7 @@ class PrintDialog(QDialog):
         try:
             self.win.build_print_doc(pr).print_(pr)
         except Exception as exc:
-            tk_warn(self, APP_TITLE, f"Impossibile stampare:\n{exc}")
+            tk_warn(self, APP_TITLE, frase_errore(T("Impossibile stampare."), exc))
             return
         super().accept()
 

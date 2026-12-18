@@ -13,13 +13,16 @@ from PySide6.QtCore import QRectF
 from PySide6.QtGui import QImage
 from PySide6.QtCore import Qt
 
+from tklistino.errori import Leggibile
+from tklistino.lingua import LINGUA, T
+
 def app_data_dir():
     return tempfile.gettempdir()
 
 MIN_SIDE = 1800  # le immagini piccole si ingrandiscono: l'OCR legge meglio
 
 _PS_SCRIPT = r"""
-param([string]$InList, [string]$OutFile)
+param([string]$InList, [string]$OutFile, [string]$Lang)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
@@ -33,7 +36,13 @@ function Await($op, [Type]$type) {
 $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
 $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
-$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+$engine = $null
+if ($Lang) {
+    # lingua scelta nel programma, se Windows ha il suo riconoscimento del testo; se no quelle dell'utente
+    $l = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | Where-Object { $_.LanguageTag -like "$Lang*" } | Select-Object -First 1
+    if ($l) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($l) }
+}
+if ($engine -eq $null) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
 if ($engine -eq $null) {
     $lang = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | Select-Object -First 1
     $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
@@ -113,7 +122,7 @@ def recognize(images):
         # testo sparso (psm 11): ogni cella del listino a sé, anche due prezzi uno sotto l'altro
         raw = ocr_linux.riconosci([p[0] for p in prepared], psm=11)
     else:
-        raise RuntimeError("Riconoscimento del testo non disponibile su questo sistema")
+        raise Leggibile(T("Riconoscimento del testo non disponibile su questo sistema."))
     out = []
     for (_, k), lines in zip(prepared, raw):
         page = []
@@ -132,7 +141,7 @@ def _recognize_windows(images):
         for i, im in enumerate(images):
             p = os.path.join(work, f"p{i}.png")
             if not im.save(p, "PNG"):
-                raise RuntimeError("Impossibile preparare l'immagine per il riconoscimento del testo")
+                raise Leggibile(T("Impossibile preparare l'immagine per il riconoscimento del testo."))
             paths.append(p)
         script = os.path.join(app_data_dir(), "ocr.ps1")
         with open(script, "w", encoding="utf-8-sig") as fh:
@@ -143,12 +152,14 @@ def _recognize_windows(images):
         out_file = os.path.join(work, "testo.json")
         proc = subprocess.run(
             [_powershell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script,
-             in_list, out_file],
+             in_list, out_file, _OCR_WINDOWS.get(LINGUA, "")],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             creationflags=0x08000000, timeout=60 + 30 * len(images))  # CREATE_NO_WINDOW
         if not os.path.exists(out_file):
             err = (proc.stderr or proc.stdout or b"").decode("utf-8", "replace").strip()
-            raise RuntimeError(f"Riconoscimento del testo non riuscito:\n{err[-600:]}")
+            import logging
+            logging.getLogger("tk").warning("ocr: %s", err[-600:])
+            raise Leggibile(T("Riconoscimento del testo non riuscito."))
         with open(out_file, encoding="utf-8") as fh:
             data = json.load(fh)
         # ConvertTo-Json appiattisce gli array con un solo elemento: si normalizza
@@ -164,6 +175,11 @@ def _recognize_windows(images):
             os.rmdir(work)
         except OSError:
             pass
+
+
+# lingua del riconoscimento su Windows (inizio del codice della lingua di Windows): l'italiano resta com'era,
+# con le lingue dell'utente
+_OCR_WINDOWS = {"en": "en", "fr": "fr", "es": "es", "ru": "ru", "zh": "zh-Hans"}
 
 
 def _as_list(v):
@@ -198,14 +214,18 @@ def _recognize_mac(img):
     request.setRecognitionLevel_(0)  # accurato
     request.setUsesLanguageCorrection_(False)  # codici e prezzi: niente correzioni «intelligenti»
     try:
-        request.setRecognitionLanguages_(["it-IT", "en-US"])
+        prima = {"en": "en-US", "fr": "fr-FR", "es": "es-ES", "ru": "ru-RU", "zh": "zh-Hans"}.get(LINGUA, "it-IT")
+        note = request.supportedRecognitionLanguagesAndReturnError_(None)
+        note = [str(x) for x in (note[0] if isinstance(note, tuple) else note) or []]
+        request.setRecognitionLanguages_([x for x in dict.fromkeys((prima, "it-IT", "en-US")) if x in note]
+                                         or ["it-IT", "en-US"])
     except Exception:
         pass
     ok = handler.performRequests_error_([request], None)
     if isinstance(ok, tuple):
         ok = ok[0]
     if not ok:
-        raise RuntimeError("Riconoscimento del testo non riuscito")
+        raise Leggibile(T("Riconoscimento del testo non riuscito."))
     W, H = img.width(), img.height()
 
     def to_px(bb):

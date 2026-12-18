@@ -7,56 +7,65 @@ import os
 import re
 import shutil
 
+from tklistino.errori import Leggibile
+from tklistino.lingua import T, importo
+
 DEFAULT_ACCENT = "#f2b8c4"
 DEFAULT_TEXT = "#3b4350"
 DEFAULT_NAME = "#ffffff"
 DEFAULT_COLS = ["", "", "", ""]
-SAMPLE_COLS = ["MODELLO", "KW", "CASH", "IVATO"]
+SAMPLE_COLS = [T("MODELLO"), "KW", T("CASH"), T("IVATO")]
 
 
-def new_section(title="NUOVA SEZIONE"):
-    return {"title": title, "cols": list(DEFAULT_COLS), "rows": [["", "", "", ""]]}
+def new_section(title=None):
+    return {"title": T("NUOVA SEZIONE") if title is None else title, "cols": list(DEFAULT_COLS),
+            "rows": [["", "", "", ""]]}
 
 
-def new_block(name="Marchio"):
-    return {"name": name, "logo": "", "sections": [new_section()]}
+def new_block(name=None):
+    return {"name": T("Marchio") if name is None else name, "logo": "", "sections": [new_section()]}
 
 
 def new_document():
-    return {"version": 1, "title": "", "accent": DEFAULT_ACCENT, "blocks": [new_block("Marchio 1")]}
+    return {"version": 1, "title": "", "accent": DEFAULT_ACCENT, "blocks": [new_block(T("Marchio {0}", 1))]}
 
 
 def sample_document():
+    """Listino di esempio nella lingua del programma: intestazioni e importi scritti come in quella lingua."""
     def sec(title, rows, cols=None):
-        return {"title": title, "cols": cols or list(SAMPLE_COLS), "rows": [list(r) for r in rows]}
+        return {"title": title, "cols": cols or list(SAMPLE_COLS),
+                "rows": [[x if isinstance(x, str) else "\n".join(importo(v) for v in x) for x in r] for r in rows]}
     doc = new_document()
-    doc["title"] = "Listino caldaie e climatizzatori"
+    doc["title"] = T("Listino caldaie e climatizzatori")
     doc["blocks"] = [{
         "name": "ARISTON", "logo": "",
         "sections": [
-            sec("CAMERA APERTA", [["CARES X MTN", "24", "370,00\n395,00", "430,00"],
-                                  ["CARES X GPL", "24", "370,00\n425,00", "430,00"]]),
-            sec("CONDENSAZIONE", [["CARES S", "24", "490,00\n500,00", "550,00"],
-                                  ["CARES S", "30", "750,00", "825,00"],
-                                  ["HS PREMIUM", "24", "460,00\n465,00", "495,00"],
-                                  ["HS PREMIUM", "30", "600,00\n535,00", "650,00"]]),
-            sec("CLIMATIZZATORI", [["ALYS", "9.000", "0,00", "220,00"]],
-                ["MODELLO", "BTU/h", "CASH", "IVATO"]),
+            sec(T("CAMERA APERTA"), [["CARES X MTN", "24", (370, 395), (430,)],
+                                     ["CARES X GPL", "24", (370, 425), (430,)]]),
+            sec(T("CONDENSAZIONE"), [["CARES S", "24", (490, 500), (550,)],
+                                     ["CARES S", "30", (750,), (825,)],
+                                     ["HS PREMIUM", "24", (460, 465), (495,)],
+                                     ["HS PREMIUM", "30", (600, 535), (650,)]]),
+            sec(T("CLIMATIZZATORI"), [["ALYS", importo(9000, 0), (0,), (220,)]],
+                [T("MODELLO"), "BTU/h", T("CASH"), T("IVATO")]),
         ]}]
     return doc
 
 
 def load(path):
-    with open(path, "r", encoding="utf-8-sig") as fh:
-        doc = json.load(fh)
+    try:
+        with open(path, "r", encoding="utf-8-sig") as fh:
+            doc = json.load(fh)
+    except (ValueError, UnicodeDecodeError):  # non è JSON: file sbagliato o rovinato
+        doc = None
     if not isinstance(doc, dict) or not isinstance(doc.get("blocks"), list):
-        raise ValueError("il file non è un listino tk-listino")
+        raise Leggibile(T("Il file non è un listino di tk-listino, oppure è danneggiato."))
     base = new_document()
     base.update(doc)
     base["blocks"] = [b for b in base["blocks"] if isinstance(b, dict)]
     _clean_style(base)
     for b in base["blocks"]:
-        b.setdefault("name", "Marchio")
+        b.setdefault("name", T("Marchio"))
         b.setdefault("logo", "")
         if not isinstance(b.get("sections"), list):
             b["sections"] = []
@@ -297,7 +306,7 @@ def font_style(doc, key, b=None, s=None):
 def font_css(doc, key, b=None, s=None):
     f = font_style(doc, key, b, s)
     # virgolette doppie: gli attributi style='…' del foglio usano quelle semplici
-    family = f'font-family:"{f["family"]}",Cambria,Georgia,serif; ' if f["family"] else ""
+    family = f'font-family:"{f["family"]}",Cambria,Georgia,{CJK_CSS},serif; ' if f["family"] else ""
     return (f"{family}font-size:{f['size']}pt; font-weight:{'bold' if f['bold'] else 'normal'}; "
             f"font-style:{'italic' if f['italic'] else 'normal'}")
 
@@ -320,6 +329,9 @@ def _cell(text, accent_text, color, css, align, img=None, width=""):
     w = f" width='{width}%'" if width else ""
     return f"<td{w} align='{align}' valign='middle' style='padding:5px; {css}'>{body}</td>"
 
+
+# caratteri con il cinese, se nel listino c'è testo cinese (Cambria non lo ha)
+CJK_CSS = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC"'
 
 LINE_COLOR = "#8b97a5"  # righe della tabella: più marcate (prima #b9c2cc, troppo chiare)
 
@@ -408,7 +420,8 @@ def render_html(doc, with_images=True, pages=None, title=True):
     """pages = [pagina, …], pagina = [(marchio, [(sezione, da_riga, a_riga)])]: ogni pagina dalla seconda in poi
     inizia con un salto pagina, così le righe non vengono mai tagliate a metà (vedi MainWindow.paginate)."""
     text = doc.get("text_color") or DEFAULT_TEXT
-    parts = [f"<html><body style=\"font-family:'Cambria','Georgia','Times New Roman',serif; color:{text}\">"]
+    parts = [f"<html><body style=\"font-family:'Cambria','Georgia','Times New Roman',{CJK_CSS.replace(chr(34), chr(39))},"
+             f"serif; color:{text}\">"]
     if pages is None:
         pages = all_in_one_page(doc)
     for p, page in enumerate(pages):

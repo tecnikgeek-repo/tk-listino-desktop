@@ -25,6 +25,7 @@ FUNZIONI_FREE: frasi brevi di cosa resta gratis (facoltativo).
 Finestra per chi non ha il Pro: testata colorata, griglia «Cosa ottieni», riga «Resta gratis»,
 tre passi in fila: 1) donazione libera 2) «Ho donato: mandami la chiave» 3) incolla la chiave e attiva.
 """
+import logging
 import threading
 import time
 
@@ -32,6 +33,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication
 from PySide6.QtWidgets import (QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
+from tklistino.lingua import T
 
 NAVY = "#0f172a"
 NAVY_2 = "#1e293b"
@@ -60,7 +62,8 @@ def _in_sottofondo(funzione, al_termine):
         try:
             ok, msg = funzione()
         except Exception as e:  # mai bloccare il programma per la licenza
-            ok, msg = False, f"Errore: {e}"
+            logging.getLogger("tk").warning("licenza: %r", e)
+            ok, msg = False, T("Operazione non riuscita: controlla la connessione e riprova.")
         ponte.fatto.emit(al_termine, ok, msg)
 
     threading.Thread(target=lavoro, daemon=True).start()
@@ -876,8 +879,7 @@ class BenvenutoDialog(_Centrata, QDialog):
         from PySide6.QtWidgets import QCheckBox
         self.lic = lic
         self.setWindowTitle(nome_app)
-        self.setMinimumWidth(500)
-        self.setMaximumWidth(560)
+        self.setFixedWidth(540)
         self.setStyleSheet(
             f"QDialog {{ background: {NAVY}; }} QLabel {{ color: #ffffff; background: transparent; }}"
             "#tkTit { font-size: 19px; font-weight: 800; }"
@@ -906,14 +908,14 @@ class BenvenutoDialog(_Centrata, QDialog):
         lay.addLayout(testa)
 
         righe = [
-            f"{nome_app} è <b>software libero e gratuito</b>, con tutte le funzioni, sotto licenza "
-            f"{_link('GNU AGPL-3.0', AGPL)}: puoi usarlo, studiarlo, modificarlo e condividerlo "
-            f"({_link('codice sorgente', url_sorgente)}).",
-            "È fornito <b>così com'è, senza alcuna garanzia</b> (licenza, sezioni 15 e 16): tieni una copia dei "
-            "tuoi file importanti.",
+            T("{0} è <b>software libero e gratuito</b>, con tutte le funzioni, sotto licenza {1}: puoi "
+              "usarlo, studiarlo, modificarlo e condividerlo ({2}).", nome_app, _link('GNU AGPL-3.0', AGPL),
+              _link(T('codice sorgente'), url_sorgente)),
+            T("È fornito <b>così com'è, senza alcuna garanzia</b> (licenza, sezioni 15 e 16): tieni una copia dei "
+              "tuoi file importanti."),
         ] + list(righe_extra) + [
-            "I tuoi file e i tuoi dati restano su questo computer. "
-            f"{_link('Privacy', PRIVACY)} · {_link('Termini', TERMINI)}",
+            T("I tuoi file e i tuoi dati restano su questo computer. {0} · {1}", _link(T('Privacy'), PRIVACY),
+              _link(T('Termini'), TERMINI)),
         ]
         # i testi scorrono se lo schermo è basso (es. 1366×768 con la barra, righe in più del programma)
         corpo = QWidget()
@@ -936,10 +938,13 @@ class BenvenutoDialog(_Centrata, QDialog):
         scorri.setStyleSheet("QScrollArea { background: transparent; } QScrollArea > QWidget > QWidget { background: transparent; }")
         schermo = QGuiApplication.primaryScreen()
         alto = schermo.availableGeometry().height() if schermo is not None else 800
-        scorri.setMaximumHeight(max(160, alto - 330))   # resta posto per titolo, casella e «Inizia»
-        corpo.adjustSize()
-        scorri.setMinimumHeight(min(corpo.sizeHint().height() + 4, max(160, alto - 330)))
         lay.addWidget(scorri, 1)
+        for t in corpo.findChildren(QLabel):
+            t.ensurePolished()
+        # altezza giusta alla larghezza vera della finestra: i testi cambiano lunghezza con la lingua
+        serve = cl.heightForWidth(540 - 24 * 2) + 4
+        scorri.setMinimumHeight(min(serve, max(160, alto - 330)))
+        scorri.setMaximumHeight(serve)
 
         box = QFrame()
         box.setObjectName("tkBox")
@@ -1152,9 +1157,9 @@ class InformazioniDialog(_Centrata, QDialog):
         chiudi.clicked.connect(self.accept)
         riga2.addWidget(chiudi, 1)
         lay.addLayout(riga2)
-        link = QLabel(f"<a href='{TERMINI}' style='color:{chiaro};text-decoration:none;'>Termini</a> &nbsp;·&nbsp; "
-                      f"<a href='{PRIVACY}' style='color:{chiaro};text-decoration:none;'>Privacy</a> &nbsp;·&nbsp; "
-                      f"<a href='{CONTATTI}' style='color:{chiaro};text-decoration:none;'>Contatti</a>")
+        link = QLabel(f"<a href='{TERMINI}' style='color:{chiaro};text-decoration:none;'>{T('Termini')}</a> &nbsp;·&nbsp; "
+                      f"<a href='{PRIVACY}' style='color:{chiaro};text-decoration:none;'>{T('Privacy')}</a> &nbsp;·&nbsp; "
+                      f"<a href='{CONTATTI}' style='color:{chiaro};text-decoration:none;'>{T('Contatti')}</a>")
         link.setObjectName("tkInfoLink")
         link.setTextFormat(Qt.TextFormat.RichText)
         link.setOpenExternalLinks(True)
@@ -1254,12 +1259,11 @@ class LicenzeDialog(_Centrata, QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(20, 18, 20, 16)
         lay.setSpacing(12)
-        t = QLabel(f"<b>{nome_app} {versione}</b> © 2026 {AUTORE}.<br>"
-                   f"Software libero sotto licenza {_link('GNU Affero General Public License v3.0', AGPL)}, "
-                   "senza alcuna garanzia.<br>"
-                   f"Codice sorgente di questa versione: {_link(url_sorgente, url_sorgente)}<br>"
-                   f"Il nome e il logo «{nome_app}» non sono coperti dalla licenza: una copia modificata "
-                   "deve usare un nome diverso.")
+        t = QLabel(T("<b>{0} {1}</b> © 2026 {2}.<br>Software libero sotto licenza {3}, senza alcuna "
+                     "garanzia.<br>Codice sorgente di questa versione: {4}<br>Il nome e il logo «{5}» non "
+                     "sono coperti dalla licenza: una copia modificata deve usare un nome diverso.", nome_app,
+                     versione, AUTORE, _link('GNU Affero General Public License v3.0', AGPL),
+                     _link(url_sorgente, url_sorgente), nome_app))
         t.setObjectName("tkTesto")
         t.setWordWrap(True)
         t.setTextFormat(Qt.TextFormat.RichText)
@@ -1301,4 +1305,5 @@ class LicenzeDialog(_Centrata, QDialog):
                 with open(self._file[i], encoding="utf-8", errors="replace") as fh:
                     self.testo.setPlainText(fh.read())
             except Exception as e:
-                self.testo.setPlainText(f"Non riesco a leggere il file: {e}")
+                logging.getLogger("tk").warning("licenza: %r", e)
+                self.testo.setPlainText(T("Non riesco a leggere il file."))

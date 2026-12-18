@@ -41,9 +41,16 @@ def benvenuto(parent=None):
     """Primo avvio (una volta sola): software libero, nessuna garanzia, cosa va in rete e consenso alle statistiche."""
     try:
         from tklistino.tk_licenza_qt import benvenuto as mostra
-        mostra(licenza(), APP_TITLE, URL_SORGENTE, parent=parent, logo=_logo(), righe_extra=(
-            "In rete va solo il controllo degli aggiornamenti (dal sito pietrodefilippis.it) e, se lo permetti qui "
-            "sotto, il segnale anonimo delle statistiche. I listini, le foto e i PDF che importi restano qui.",))
+        from tklistino.lingua import T
+        from tklistino.store import da_store
+        if da_store():  # gli aggiornamenti li porta il Microsoft Store
+            rete = T("In rete va solo, se lo permetti qui sotto, il segnale anonimo delle statistiche: gli "
+                     "aggiornamenti arrivano dal Microsoft Store. I listini, le foto e i PDF che importi restano qui.")
+        else:
+            rete = T("In rete va solo il controllo degli aggiornamenti (dal sito pietrodefilippis.it) e, se lo "
+                     "permetti qui sotto, il segnale anonimo delle statistiche. I listini, le foto e i PDF che "
+                     "importi restano qui.")
+        mostra(licenza(), APP_TITLE, URL_SORGENTE, parent=parent, logo=_logo(), righe_extra=(rete,))
     except Exception:
         pass
 
