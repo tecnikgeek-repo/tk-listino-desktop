@@ -64,7 +64,7 @@ foreach ($plug in @('platforms\qwindows.dll', 'styles\qmodernwindowsstyle.dll', 
     }
 }
 New-Item -ItemType Directory -Force "$dps\translations" | Out-Null
-Copy-Item "$ps\translations\qtbase_it.qm" "$dps\translations\" -ErrorAction SilentlyContinue
+foreach ($l in 'it', 'fr', 'es', 'ru', 'zh_CN') { Copy-Item "$ps\translations\qtbase_$l.qm" "$dps\translations\" }
 
 Robo 'tklistino' "$stage\tklistino" @('/XD', '__pycache__')
 Robo 'assets' "$stage\assets" @()

@@ -14,3 +14,8 @@ tests/*.pdf
 !tests/prova.pdf
 tests/foto.jpg
 licenze-pacchetto/
+compilato/
+msix/
+msix-risorse/
+msix-priconfig.xml
+prove/

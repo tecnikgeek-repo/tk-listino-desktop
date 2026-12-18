@@ -22,7 +22,7 @@ def app_data_dir():
 MIN_SIDE = 1800  # le immagini piccole si ingrandiscono: l'OCR legge meglio
 
 _PS_SCRIPT = r"""
-param([string]$InList, [string]$OutFile, [string]$Lang)
+param([string]$InList, [string]$OutFile, [string]$Scelta)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
@@ -37,9 +37,9 @@ $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRunt
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
 $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
 $engine = $null
-if ($Lang) {
+if ($Scelta) {
     # lingua scelta nel programma, se Windows ha il suo riconoscimento del testo; se no quelle dell'utente
-    $l = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | Where-Object { $_.LanguageTag -like "$Lang*" } | Select-Object -First 1
+    $l = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | Where-Object { $_.LanguageTag -like "$Scelta*" } | Select-Object -First 1
     if ($l) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($l) }
 }
 if ($engine -eq $null) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }

@@ -760,6 +760,12 @@ class TkDialog(QDialog):
         row.addLayout(col, 1)
         self.body.addLayout(row)
 
+    def showEvent(self, e):
+        # altezza giusta alla larghezza vera: i testi vanno a capo in modo diverso in ogni lingua
+        self.setMinimumHeight(max(0, self.layout().totalHeightForWidth(self.width())))
+        self.adjustSize()
+        super().showEvent(e)
+
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
             self._drag = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
@@ -915,7 +921,7 @@ class UpdateDialog(TkDialog):
     """Aggiornamento disponibile: novità e tre scelte."""
 
     def __init__(self, parent, manifest):
-        super().__init__(parent, 460)
+        super().__init__(parent, 480)
         self.choice = "later"
         self.head(render_icon(56), T("È disponibile {0} {1}", APP_TITLE, manifest['version']),
                   T("Stai usando la versione {0}", VERSION) +
@@ -1363,6 +1369,10 @@ class MainWindow(QMainWindow):
         on = self.btn_text_on()
         for btn, label in self.head_btns:
             btn.setText(label if on else "")
+        # in alcune lingue i nomi sono lunghi: se la finestra non starebbe più nello schermo restano le icone
+        if on and self.screen() and self.minimumSizeHint().width() > self.screen().availableGeometry().width():
+            for btn, _ in self.head_btns:
+                btn.setText("")
 
     def ensure_file_assoc(self):
         """Doppio clic su un .listino = tk-listino (non «Python»), con la nostra icona. Su Linux anche la voce nel

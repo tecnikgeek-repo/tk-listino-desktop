@@ -1,0 +1,157 @@
+name: Pacchetto Microsoft Store di prova
+# Solo prova: non pubblica niente e non tocca i pacchetti scaricabili dal sito.
+on:
+  push:
+    branches: [store]
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install -r requirements.txt nuitka
+      - name: Il programma dal sorgente funziona come prima
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          New-Item -ItemType Directory dist,prove | Out-Null
+          python tests\prova_lingue.py
+          if ($LASTEXITCODE) { throw "traduzioni incomplete" }
+          python run.py --selftest dist\sorgente.png
+          Get-Content dist\sorgente.txt
+          if ((Get-Content dist\sorgente.txt -Raw) -notmatch '^OK') { throw "selftest del sorgente fallito" }
+      - name: Compilazione con Nuitka
+        run: python pacchetti/nuitka/fai_nuitka.py
+      - name: Prova del programma compilato, fuori dallo Store
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $p = Start-Process compilato\tk-listino\tk-listino.exe -ArgumentList '--selftest',"`"$PWD\dist\compilato.png`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { throw "il programma compilato non risponde" }
+          Get-Content dist\compilato.txt
+          if ((Get-Content dist\compilato.txt -Raw) -notmatch '^OK') { throw "selftest del compilato fallito" }
+          foreach ($l in 'en','fr','es','ru','zh','it') {
+            $env:TKLISTINO_LINGUA = $l
+            $p = Start-Process compilato\tk-listino\tk-listino.exe -ArgumentList '--selftest',"`"$PWD\dist\lingua-$l.png`"" -PassThru
+            if (-not $p.WaitForExit(60000)) { throw "non risponde in $l" }
+            if ((Get-Content "dist\lingua-$l.txt" -Raw) -notmatch '^OK') { throw "selftest fallito in $l" }
+          }
+      - name: Pacchetto Store
+        shell: pwsh
+        run: |
+          python pacchetti/store/fai_msix.py
+          if ($LASTEXITCODE -ne 0) { throw "pacchetto non riuscito" }
+          Copy-Item dist\*.msix prove\
+          $v = python -c "from tklistino import VERSION as v;a=v.split('.');print('.'.join(a[:2]+[str(int(a[2])+1)]))"
+          python pacchetti/store/fai_msix.py $v
+          if ($LASTEXITCODE -ne 0) { throw "secondo pacchetto non riuscito" }
+          Move-Item "dist\tk-listino-store-$v.msix" prove\
+      - name: Firma usa e getta, valida solo su questa macchina
+        shell: powershell
+        run: |
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=tk-listino Prova' -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate -Cert $c -FilePath prova.cer | Out-Null
+          Import-Certificate -FilePath prova.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath prova.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $st = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Select-Object -Last 1).FullName
+          Get-ChildItem prove\*.msix | ForEach-Object { & $st sign /fd SHA256 /sha1 $c.Thumbprint $_.FullName; if ($LASTEXITCODE) { throw "firma non riuscita" } }
+      - name: Installazione, dati, salvataggio, OCR, aggiornamento, disinstallazione
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # dati di chi usava la versione scaricata dal sito: la cartella portatile, ritrovata dal registro
+          $Z = "$env:USERPROFILE\tk-listino-sito"; New-Item -ItemType Directory -Force "$Z\app","$Z\Listini" | Out-Null
+          python -c "import sys;sys.path.insert(0,'.');from tklistino import model;d=model.sample_document();d['title']='Dal sito';model.save(sys.argv[1],d)" "$Z\Listini\Dal sito.listino"
+          [IO.File]::WriteAllText("$Z\Listini\impostazioni.json", '{"prova_zip": "si"}')
+          $k = 'HKCU:\Software\Classes\TKLISTINO.Listino\shell\open\command'; New-Item -Force $k | Out-Null
+          Set-Item $k "`"$Z\app\python\pythonw.exe`" `"$Z\app\run.py`" `"%1`""
+          $D = "$env:USERPROFILE\Documents\prova-store"; New-Item -ItemType Directory -Force $D | Out-Null
+          Copy-Item tests\prova.pdf,tests\ocr-it.png $D
+          $m = Get-ChildItem prove\*.msix | Sort-Object Name
+          function Prova($fase) {
+            $p = Get-AppxPackage TecnikGeek.tk-listino.Prova
+            Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId TkListino -Command "$($p.InstallLocation)\tk-listino.exe" -Args "--prova-store $fase `"$D`""
+            foreach ($i in 1..75) { if (Test-Path "$D\$fase.json") { break }; Start-Sleep 2 }
+            if (-not (Test-Path "$D\$fase.json")) { throw "la prova $fase non ha risposto" }
+            Start-Sleep 2; Copy-Item "$D\$fase.json" "dist\store-$fase.json"
+            Get-Content "$D\$fase.json" -Encoding UTF8 | Write-Host
+            Get-Content "$D\$fase.json" -Encoding UTF8 -Raw | ConvertFrom-Json
+          }
+          Add-AppxPackage $m[0].FullName
+          $a = Prova prima
+          Add-AppxPackage $m[1].FullName
+          $b = Prova dopo
+          $no = @()
+          foreach ($k in 'da_store','certificati','cartella_dati','listino_della_versione_zip','impostazione_della_versione_zip','scrive_dati','salva_listino','pdf','importa_pdf','importa_foto','ocr') { if ($a.$k -ne $true) { $no += "prima: $k" } }
+          foreach ($k in 'da_store','dati_conservati','salva_listino','pdf','importa_pdf','importa_foto','ocr') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
+          foreach ($x in $a,$b) { if ("$($x.runtime)" -notmatch '^OK') { $no += "$($x.fase): runtime" } }
+          Get-AppxPackage TecnikGeek.tk-listino.Prova | Remove-AppxPackage
+          if (-not (Test-Path "$Z\Listini\Dal sito.listino")) { $no += 'toccati i dati della versione del sito' }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('MyDocuments'))\tk-listino\Dal sito.listino")) { $no += 'la disinstallazione ha cancellato i listini' }
+          Remove-Item -Recurse 'HKCU:\Software\Classes\TKLISTINO.Listino'
+          if ($no) { throw ($no -join '; ') }
+      - name: Apertura dal menu Start e doppio clic su un listino
+        if: always()
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # «benvenuto» già visto: si guarda la finestra vera
+          Add-AppxPackage (Get-ChildItem prove\*.msix | Sort-Object Name)[0].FullName
+          $p = Get-AppxPackage TecnikGeek.tk-listino.Prova; $id = "$($p.PackageFamilyName)!TkListino"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          # come «Apri con» di Esplora file: ShellExecuteEx con la classe che il pacchetto ha registrato per i .listino
+          Add-Type @'
+          using System; using System.Runtime.InteropServices;
+          public static class Apri {
+            [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] struct I { public int cb; public uint mask; public IntPtr hwnd; public string verbo, file, par, dir; public int show;
+              public IntPtr inst, idl; public string classe; public IntPtr key; public uint tasto; public IntPtr icona, proc; }
+            [DllImport("shell32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool ShellExecuteExW(ref I i);
+            public static void Listino(string classe, string f) { I i=new I(); i.cb=Marshal.SizeOf(i); i.mask=0x1|0x100|0x400; i.verbo="open"; i.file=f; i.classe=classe; i.show=1;
+              if (!ShellExecuteExW(ref i)) throw new System.ComponentModel.Win32Exception(); } }
+          '@
+          function Finestra($nome) {
+            $w = $null; $t = Get-Date
+            foreach ($i in 1..160) { $w = Get-Process tk-listino -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }; if ($w) { break }; Start-Sleep -Milliseconds 250 }
+            if (-not $w) { throw "tk-listino non si apre ($nome)" }
+            $s = [math]::Round(((Get-Date)-$t).TotalSeconds,1); Start-Sleep 5
+            $tit = (Get-Process tk-listino | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object MainWindowTitle) -join ' | '
+            "${nome}: in $s s, finestra «$tit»" | Write-Host
+            if ($nome -eq 'avvio-da-listino') { [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 5 }  # chiude il benvenuto: poi si vede il listino
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $g = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+            [System.Drawing.Graphics]::FromImage($g).CopyFromScreen(0,0,0,0,$g.Size); $g.Save("$PWD\dist\$nome.png")
+            $cmd = (Get-CimInstance Win32_Process -Filter "Name='tk-listino.exe'").CommandLine; "   $cmd" | Write-Host
+            Get-Process tk-listino | Stop-Process -Force; Start-Sleep 2
+            "$cmd"
+          }
+          explorer.exe "shell:AppsFolder\$id"; $null = Finestra 'avvio-menu-start'
+          $f = "$env:USERPROFILE\tk-listino-sito\Listini\Dal sito.listino"
+          $classe = (Get-Item 'HKCU:\Software\Classes\.listino\OpenWithProgids').Property | Where-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\Application" -ErrorAction SilentlyContinue).AppUserModelID -eq $id }
+          "Classe per i .listino: $classe"
+          if (-not $classe) { throw "il pacchetto non ha registrato i .listino" }
+          [Apri]::Listino(@($classe)[0], $f); $c = Finestra 'avvio-da-listino'
+          if ($c -notlike '*Dal sito.listino*') { throw "il listino non arriva al programma: $c" }
+          $p | Remove-AppxPackage
+      - name: Controllo di certificazione Microsoft (WACK)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          $k = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $k)) { "WACK non presente"; exit 0 }
+          & $k reset | Out-Null
+          & $k test -appxpackagepath (Get-ChildItem prove\*.msix | Sort-Object Name)[0].FullName -reportoutputpath "$PWD\dist\wack.xml"
+          [xml]$x = Get-Content "$PWD\dist\wack.xml"
+          "ESITO GENERALE: $($x.REPORT.OVERALL_RESULT)"
+          $x.SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText) | opz=$($_.OPTIONAL) | $($_.NAME)"; if ($_.RESULT.InnerText -ne 'PASS') { $_.MESSAGES.MESSAGE | Select-Object -First 6 | ForEach-Object { "    $($_.TEXT)" } } }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-prova
+          retention-days: 14
+          path: |
+            dist/

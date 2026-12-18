@@ -1076,7 +1076,7 @@ TESTI = {
         'CASH',
         'COMPTANT',
         'CONTADO',
-        'НАЛИЧНЫМИ',
+        'НАЛ.',
         '现金价',
     ),
     'IVATO': (
