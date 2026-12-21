@@ -25,7 +25,7 @@ def mac_bundle_path():
 
 def is_installed():
     """True se gira dal pacchetto portatile (Windows: cartella «app» con il Python incluso; Mac: bundle .app;
-    Linux: file AppImage)."""
+    Linux: pacchetto .deb, o il vecchio file AppImage)."""
     if IS_MAC:
         return bool(getattr(sys, "frozen", False) and mac_bundle_path())
     if IS_LINUX:
@@ -47,8 +47,8 @@ def _writable_dir(path):
 
 def data_dir():
     """Cartella dei listini. Windows: «Listini» accanto a «app» (sulla pennetta). Mac: accanto al .app se sta su un
-    disco esterno scrivibile (pennetta), altrimenti Documenti/tk-listino/Listini. Linux: accanto all'AppImage se sta
-    su un disco esterno scrivibile (/media, /run/media), altrimenti ~/.local/share/tk-listino/Listini.
+    disco esterno scrivibile (pennetta), altrimenti Documenti/tk-listino/Listini. Linux: ~/.local/share/tk-listino/Listini
+    (col vecchio file AppImage su un disco esterno scrivibile, /media o /run/media: accanto al file).
     Gli aggiornamenti non la toccano."""
     if os.environ.get("TKLISTINO_DATI"):  # collaudi
         path = os.environ["TKLISTINO_DATI"]
@@ -295,8 +295,8 @@ MIME_XML = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def install_linux_integration():
-    """Linux (AppImage): tipo di file .listino con la sua icona (~/.local/share/mime), voce «tk-listino» nel menu
-    delle applicazioni e doppio clic sui .listino = tk-listino. Si corregge da sola se l'AppImage è stato spostato.
+    """Linux (.deb): tipo di file .listino con la sua icona (~/.local/share/mime), voce «tk-listino» nel menu
+    delle applicazioni (stessi campi del .desktop del pacchetto) e doppio clic sui .listino = tk-listino.
     Ritorna il percorso del .desktop o "" (non gira dal pacchetto)."""
     if not tk_linux.appimage_path():
         return ""

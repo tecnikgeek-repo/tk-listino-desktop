@@ -60,7 +60,7 @@ def main():
     if mac:
         testi += ["MIT.txt", "GPL-2.0.txt"]  # pyobjc (MIT); PyInstaller (GPL-2.0 con eccezione per il bootloader)
     if linux:
-        testi += ["MIT.txt", "GPL-2.0.txt"]  # runtime AppImage e libxcb-cursor (MIT); PyInstaller (GPL-2.0 + eccezione)
+        testi += ["MIT.txt", "GPL-2.0.txt"]  # librerie X11 come libxcb-cursor (MIT); PyInstaller (GPL-2.0 + eccezione)
     for t in testi:
         shutil.copyfile(os.path.join(TESTI, t), os.path.join(uscita, t))
 
@@ -140,7 +140,7 @@ def main():
         if os.path.isdir(x11):
             shutil.copytree(x11, uscita, dirs_exist_ok=True)
         righe += [
-            f"PyInstaller {v_pyi} (avvio del programma nel file AppImage)",
+            f"PyInstaller {v_pyi} (avvio del programma)",
             "  Licenza: GPL-2.0 con eccezione per il bootloader (GPL-2.0.txt, pyinstaller-*.txt)",
             "  Sorgente: https://github.com/pyinstaller/pyinstaller",
             "",
@@ -155,11 +155,8 @@ def main():
             "  Licenza: MIT/X11 (libx*-copyright.txt)",
             "  Sorgente: https://xcb.freedesktop.org/ e https://xkbcommon.org/",
             "",
-            "Runtime AppImage (avvio del file AppImage)",
-            "  Licenza: MIT (MIT.txt). Sorgente: https://github.com/AppImage/type2-runtime",
-            "",
-            "Le librerie Qt e PySide6 sono dentro il file AppImage: si estraggono con",
-            "«tk-listino-….AppImage --appimage-extract» (cartella usr/lib/tk-listino/_internal).",
+            "Le librerie Qt e PySide6 sono file separati del programma installato e si possono sostituire con una",
+            "versione compatibile modificata (cartella /usr/lib/tk-listino/_internal).",
             "",
         ]
     else:
