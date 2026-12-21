@@ -19,6 +19,7 @@ python -m pip install --quiet "pyside6-essentials==6.11.*" "pypdfium2==5.14.*" c
 
 echo "== icona"
 python tools_make_icon.py --iconset
+QT_QPA_PLATFORM=offscreen python mac/margine_icona.py assets/tk-listino.iconset
 iconutil -c icns assets/tk-listino.iconset -o assets/tk-listino.icns
 
 echo "== app"
