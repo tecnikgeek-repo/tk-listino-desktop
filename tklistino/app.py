@@ -958,9 +958,10 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(1200, self.ensure_shortcut)
         QTimer.singleShot(1500, self.ensure_file_assoc)
 
-    def start_network(self):
+    def start_network(self, aggiornamenti=True):
         """Dopo la finestra di benvenuto (mai prima): controllo aggiornamenti e, solo col consenso, statistiche."""
-        QTimer.singleShot(2500, lambda: self.check_updates(False))
+        if aggiornamenti:
+            QTimer.singleShot(2500, lambda: self.check_updates(False))
         if "--selftest" not in sys.argv and "--import-test" not in sys.argv:
             QTimer.singleShot(6000, self._avvia_licenza)
 
@@ -2303,6 +2304,20 @@ def _linux_avvio(app):
     instrada_link(app)  # link, e-mail e cartelle con l'ambiente del sistema, non con quello del pacchetto
 
 
+def passa_allo_store(win):
+    """Solo la versione per Windows scaricata dal sito (installata o portatile): propone la versione dello Store."""
+    if not IS_WIN or not is_installed() or "--selftest" in sys.argv:
+        return False
+    from tklistino import tk_passa_store
+    from tklistino.uninstall import installata, togli_in_silenzio
+    if not tk_passa_store.da_proporre(win.settings):
+        return False
+    tk_passa_store.proponi(win, win.settings, nome="tk-listino", id_store="9P4VL7WJW3KT", app_id="TkListino",
+                           colore=ACCENT, disinstalla=togli_in_silenzio, portatile=not installata(),
+                           prima_di_uscire=win.maybe_save)
+    return True
+
+
 def runtime_check():
     """Selftest del pacchetto: PDF da importare, licenze, stampa e OCR ci sono davvero. Ritorna «OK …» o solleva."""
     import pypdfium2
@@ -2430,6 +2445,8 @@ def main():
     # primo avvio: benvenuto (software libero, privacy, consenso alle statistiche); nessuna rete prima della risposta
     pro.benvenuto(win)
     win.offer_recovery()
-    win.start_network()
+    # tk-listino è nel Microsoft Store: la copia scaricata dal sito propone di passarci (quella installata poi si
+    # toglie da sola); senza passaggio da proporre, controllo aggiornamenti come sempre
+    win.start_network(aggiornamenti=not passa_allo_store(win))
     pro.invito(win)
     sys.exit(app.exec())
