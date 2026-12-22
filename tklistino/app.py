@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from tklistino import APP_TITLE, URL_SORGENTE, VERSION, lingua, model, pro, updater
 from tklistino.errori import Leggibile, frase_errore, motivo_errore
 from tklistino.lingua import LINGUA, T
+from tklistino import tk_icona_store
 from tklistino.store import da_store
 from tklistino.numero import CasellaNumero
 from tklistino.tk_licenza_qt import dentro_lo_schermo, testata_compatta
@@ -996,6 +997,10 @@ class MainWindow(QMainWindow):
         """Dopo la finestra di benvenuto (mai prima): controllo aggiornamenti e, solo col consenso, statistiche."""
         if not da_store():  # la versione dello Store la aggiorna Windows
             QTimer.singleShot(2500, lambda: self.check_updates(False))
+        else:  # la versione dello Store mette l'icona sul desktop una volta sola, al primo avvio
+            if "--selftest" not in sys.argv and "--import-test" not in sys.argv:
+                QTimer.singleShot(3000, lambda: tk_icona_store.primo_avvio(
+                    "tk-listino", "tk-listino - listini con foto, sezioni e prezzi"))
         if "--selftest" not in sys.argv and "--import-test" not in sys.argv:
             QTimer.singleShot(6000, self._avvia_licenza)
 
@@ -2207,10 +2212,18 @@ class MainWindow(QMainWindow):
             "scaricare in PDF."), render_icon(136), "#e11d48",
             dati=[(T("I tuoi listini"), data_dir())], url_sorgente=URL_SORGENTE, cartella_licenze=licenze_dir(),
             su_aggiornamenti=None if da_store() else lambda: self.check_updates(True),
-            su_icona_desktop=self._icona_desktop if IS_WIN and not da_store() else None,
+            su_icona_desktop=self._icona_desktop if IS_WIN else None,
             pulsanti=[(testo_lingua(), cambia_lingua), (testo_pulsanti(), cambia_pulsanti)], parent=self).exec()
 
     def _icona_desktop(self):
+        if da_store():
+            try:
+                tk_icona_store.crea("tk-listino", "tk-listino - listini con foto, sezioni e prezzi")
+            except OSError:
+                tk_warn(self, APP_TITLE, T("Non riesco a creare l'icona sul Desktop: riprova, oppure apri il programma dal menu Start."))
+                return
+            tk_info(self, APP_TITLE, T("Icona creata sul Desktop."))
+            return
         try:
             path = create_desktop_shortcut()
         except Exception as exc:

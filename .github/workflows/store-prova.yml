@@ -86,8 +86,8 @@ jobs:
           Add-AppxPackage $m[1].FullName
           $b = Prova dopo
           $no = @()
-          foreach ($k in 'da_store','certificati','cartella_dati','listino_della_versione_zip','impostazione_della_versione_zip','scrive_dati','salva_listino','pdf','importa_pdf','importa_foto','ocr') { if ($a.$k -ne $true) { $no += "prima: $k" } }
-          foreach ($k in 'da_store','dati_conservati','salva_listino','pdf','importa_pdf','importa_foto','ocr') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
+          foreach ($k in 'da_store','certificati','cartella_dati','listino_della_versione_zip','impostazione_della_versione_zip','scrive_dati','salva_listino','pdf','importa_pdf','importa_foto','ocr','icona_desktop') { if ($a.$k -ne $true) { $no += "prima: $k" } }
+          foreach ($k in 'da_store','dati_conservati','salva_listino','pdf','importa_pdf','importa_foto','ocr','icona_desktop') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
           foreach ($x in $a,$b) { if ("$($x.runtime)" -notmatch '^OK') { $no += "$($x.fase): runtime" } }
           Get-AppxPackage TecnikGeek.tk-listino.Prova | Remove-AppxPackage
           if (-not (Test-Path "$Z\Listini\Dal sito.listino")) { $no += 'toccati i dati della versione del sito' }

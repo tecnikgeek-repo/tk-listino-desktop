@@ -25,6 +25,17 @@ def run(fase, cartella):
     prova("da_store", store.da_store)
     prova("id_app", store.id_app)
     prova("eseguibile", store.eseguibile)
+
+    def icona():
+        from tklistino import tk_icona_store
+        if not tk_icona_store.id_app():
+            return False
+        p = tk_icona_store.crea("tk-listino-prova", "prova")
+        ok = os.path.isfile(p)
+        if ok:
+            os.remove(p)
+        return ok
+    prova("icona_desktop", icona)
     prova("runtime", runtime_check)
     prova("certificati", lambda: len(ssl.create_default_context(cafile=certifi.where()).get_ca_certs()) > 50)
     prova("stampanti", lambda: len(QPrinterInfo.availablePrinterNames()))
