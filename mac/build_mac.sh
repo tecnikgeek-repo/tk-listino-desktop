@@ -14,7 +14,7 @@ $PY -m venv .venv-mac
 # shellcheck disable=SC1091
 source .venv-mac/bin/activate
 python -m pip install --quiet --upgrade pip
-python -m pip install --quiet "pyside6-essentials==6.11.*" "pypdfium2==5.14.*" certifi pyinstaller \
+python -m pip install --quiet "pyside6-essentials==6.9.3" "pypdfium2==5.14.*" certifi pyinstaller \
     pyobjc-core pyobjc-framework-Vision
 
 echo "== icona"
@@ -33,6 +33,8 @@ for lang in Base en it; do
     mkdir -p "$APP/Contents/Resources/$lang.lproj"
     printf 'CFBundleName = "tk-listino";\nCFBundleDisplayName = "tk-listino";\n' >"$APP/Contents/Resources/$lang.lproj/InfoPlist.strings"
 done
+# Qt 6.9 e non più nuovo: è l'ultimo che va su macOS 12 (dal 6.10 serve macOS 13)
+python mac/controlla_macos_minimo.py "$APP"
 codesign --force --deep --sign - "$APP"
 [ -f "$APP/Contents/Resources/licenze/COPYING-AGPL-3.0.txt" ] || { echo "MANCANO LE LICENZE NEL BUNDLE"; exit 1; }
 if find "$APP" -iname '*mupdf*' | grep -q .; then echo "PyMuPDF NON DEVE STARE NEL BUNDLE"; exit 1; fi
